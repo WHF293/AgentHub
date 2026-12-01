@@ -1,10 +1,11 @@
-//! memory —— M6 记忆管理：全局记忆（用户级，可统一为双端共写）+ 项目记忆 .ai/ 桥接。
+//! memory —— M6 记忆管理：全局记忆（用户级，可统一为双端共写）+ 项目记忆 .ai/ 文件浏览管理。
 //!
 //! 全局：WB user-<uid>-personal/MEMORY.md 与 ZCode AGENTS.md 可编辑（写前备份）；
 //!       「统一全局记忆」后真身 ~/.agenthub/MEMORY.md，双端路径为指向它的文件符号链接，
 //!       用户手动改 / 任一 Agent 保存全局记忆落的都是同一份（unify_global_memory，幂等）。
-//! 项目：.ai/ 统一记忆 + 指令文件幂等桥接块（init / sync 漂移检测 / consolidate 蒸馏），
-//!       方案 §4 定版；不碰各 App 内部记忆目录。
+//! 项目：v2.6 起项目记忆的 init / sync / 蒸馏移交 memory-bridge skill（agent 会话内执行），
+//!       本模块只保留 .ai/ 文件浏览管理（import / list / delete / rename）与已注入桥接块
+//!       标记常量（unbind 清理用，兼容 agent-hub 与 memory-bridge 两代标记）。
 
 use std::path::{Path, PathBuf};
 
@@ -15,27 +16,12 @@ use crate::adapters::{agent_home, eq_path, MemoryTarget};
 use crate::fsutil::{self, LinkMode, Res};
 use crate::store::{self, Store};
 
+/// 旧标记（AgentHub 历史注入；unbind 清理兼容）
 pub const BLOCK_START: &str = "<!-- agent-hub:start -->";
 pub const BLOCK_END: &str = "<!-- agent-hub:end -->";
-pub const BRIDGE_BLOCK: &str = "<!-- agent-hub:start -->
-本项目所有 AI agent 共享记忆位于 `.ai/`：
-- 开始任务前，先读 `.ai/MEMORY.md` 和 `.ai/memory/` 下与任务相关的记忆文件
-- 完成实质工作后，记入 `.ai/memory/`（按主题归档，同一主题追加进已有文件，不要按日期重复建文件）：
-  - 文件名规范：`YYYY-MM-DD-memoryTitle.md`，如 `2026-11-26-antd组件库踩坑记录.md`
-  - 同一文件可能被多个 agent 先后补充，每条记录必须标注记录人与时间：
-    格式 `- [YYYY-MM-DD HH:MM @agent名] 记录内容`，如 `- [2026-11-26 14:30 @claude] ...`
-- 稳定的项目约定写入 `.ai/PROJECT.md`
-<!-- agent-hub:end -->";
-
-/// FNV-1a 64：零依赖稳定 hash（桥接块漂移指纹）
-fn fnv1a(data: &str) -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in data.as_bytes() {
-        h ^= *b as u64;
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    format!("{h:016x}")
-}
+/// 新标记（memory-bridge skill 注入；unbind 清理兼容）
+pub const MB_START: &str = "<!-- memory-bridge:start -->";
+pub const MB_END: &str = "<!-- memory-bridge:end -->";
 
 // ─── 全局记忆 ───
 
@@ -483,26 +469,17 @@ pub fn unify_global_memory(store: &Store) -> Res<Vec<String>> {
     Ok(steps)
 }
 
-// ─── 项目记忆 .ai/ 桥接 ───
+// ─── 项目记忆 .ai/ 文件管理（v2.6：init/sync/蒸馏移交 memory-bridge skill，此处仅浏览管理） ───
 
 #[derive(Debug, Serialize)]
-pub struct BridgeStatus {
-    pub file: String,
-    pub injected: bool,
-    pub drifted: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ProjectInfo {
+pub struct ProjectBrief {
     pub path: String,
     pub name: String,
-    /// .ai/ 是否就绪
+    /// .ai/MEMORY.md 是否就绪（项目记忆结构已建）
     pub ai_ready: bool,
-    pub bridges: Vec<BridgeStatus>,
-    /// 蒸馏候选条数（各 agent 自动沉淀中未入 .ai 的）
-    pub consolidate_candidates: usize,
 }
 
+/// 已注册项目精简列表（仅 path/name/ai_ready；桥接状态计算已随 v2.6 移除）
 fn project_name(path: &str) -> String {
     Path::new(path)
         .file_name()
@@ -510,44 +487,9 @@ fn project_name(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-fn instruction_files(path: &Path) -> Vec<(String, PathBuf)> {
-    let mut out = Vec::new();
-    // 指令文件清单来自各插件 instruction_file 钩子（如 AGENTS.md→zcode、CLAUDE.md→claude）
-    for a in crate::adapters::registry() {
-        if let Some((name, agent)) = a.instruction_file() {
-            let p = path.join(name);
-            if p.is_file() {
-                out.push((agent.to_string(), p));
-            }
-        }
-    }
-    out
-}
-
-fn upsert_block(content: &str) -> (String, bool) {
-    // 幂等：有标记替换标记内，无标记追加
-    if let (Some(s), Some(e_rel)) = (content.find(BLOCK_START), content.find(BLOCK_END)) {
-        if e_rel >= s {
-            let mut out = String::new();
-            out.push_str(&content[..s]);
-            out.push_str(BRIDGE_BLOCK);
-            out.push_str(&content[e_rel + BLOCK_END.len()..]);
-            return (out, true);
-        }
-    }
-    let mut out = content.to_string();
-    if !out.is_empty() && !out.ends_with('\n') {
-        out.push('\n');
-    }
-    out.push('\n');
-    out.push_str(BRIDGE_BLOCK);
-    out.push('\n');
-    (out, false)
-}
-
-pub fn overview_projects(store: &Store) -> Res<Vec<ProjectInfo>> {
-    // 项目注册表为用户手动导入制（v2.4 起不再自动识别）；此处只做清理：
-    // 删除缓存目录 / 已不存在的路径 / canonicalize 后重复的行
+pub fn list_projects(store: &Store) -> Res<Vec<ProjectBrief>> {
+    // 项目注册表为用户手动导入制；此处只做清理：删除缓存目录 / 已不存在的路径 /
+    // canonicalize 后重复的行
     store.with(|conn| {
         let mut stmt = conn
             .prepare("SELECT id, path FROM projects")
@@ -579,280 +521,27 @@ pub fn overview_projects(store: &Store) -> Res<Vec<ProjectInfo>> {
     })?;
     store.with(|conn| {
         let mut stmt = conn
-            .prepare("SELECT id, path FROM projects ORDER BY id DESC")
+            .prepare("SELECT path FROM projects ORDER BY id DESC")
             .map_err(|e| e.to_string())?;
         let rows = stmt
-            .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)))
+            .query_map([], |row| row.get::<_, String>(0))
             .map_err(|e| e.to_string())?;
         let mut out = Vec::new();
         for r in rows {
-            let (id, path) = r.map_err(|e| e.to_string())?;
-            let root = Path::new(&path);
-            let ai = root.join(".ai");
-            let ai_ready = ai.join("MEMORY.md").is_file();
-            let mut bridges = Vec::new();
-            for (agent, file) in instruction_files(root) {
-                let content = std::fs::read_to_string(&file).unwrap_or_default();
-                let injected = content.contains(BLOCK_START);
-                let expected: Option<String> = conn
-                    .query_row(
-                        "SELECT block_hash FROM bridge_targets WHERE project_id = ?1 AND file_path = ?2",
-                        rusqlite::params![id, file.to_string_lossy()],
-                        |row| row.get(0),
-                    )
-                    .ok();
-                let drifted = injected
-                    && expected
-                        .as_ref()
-                        .map(|h| *h != fnv1a(&content))
-                        .unwrap_or(false);
-                bridges.push(BridgeStatus {
-                    file: file.to_string_lossy().to_string(),
-                    injected,
-                    drifted,
-                });
-                let _ = agent;
-            }
-            // 蒸馏候选：项目 .workbuddy/memory/*.md 中未入 .ai/MEMORY.md 的行数（粗估）
-            let mut candidates = 0usize;
-            let wb_mem_dir = root.join(".workbuddy").join("memory");
-            if let Ok(entries) = std::fs::read_dir(&wb_mem_dir) {
-                let existing = std::fs::read_to_string(ai.join("MEMORY.md")).unwrap_or_default();
-                let existing_lines: std::collections::HashSet<&str> =
-                    existing.lines().map(str::trim).collect();
-                for e in entries.flatten() {
-                    if let Ok(c) = std::fs::read_to_string(e.path()) {
-                        for line in c.lines() {
-                            let t = line.trim();
-                            if t.len() > 8 && !existing_lines.contains(t) && !t.starts_with('#') {
-                                candidates += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            out.push(ProjectInfo {
-                path: path.clone(),
+            let path = r.map_err(|e| e.to_string())?;
+            let ai_ready = Path::new(&path)
+                .join(".ai")
+                .join("MEMORY.md")
+                .is_file();
+            out.push(ProjectBrief {
                 name: project_name(&path),
+                path,
                 ai_ready,
-                bridges,
-                consolidate_candidates: candidates,
             });
         }
         Ok(out)
     })
 }
-
-/// init：创建 .ai/ 结构 + 幂等注入桥接块到已存在的指令文件
-pub fn init_project_bridge(store: &Store, path: &str) -> Res<Vec<String>> {
-    let root = Path::new(path);
-    if !root.is_dir() {
-        return Err(format!("项目目录不存在：{path}"));
-    }
-    let mut steps = Vec::new();
-    let ai = root.join(".ai");
-    for (name, content) in [
-        ("PROJECT.md", "# PROJECT\n\n（技术栈 / 目录结构 / 常用命令 / 规范 —— 稳定事实写这里）\n"),
-        ("MEMORY.md", "# MEMORY\n\n（关键决策与踩坑 —— 由各 agent 与蒸馏共同维护）\n"),
-    ] {
-        let p = ai.join(name);
-        if !p.is_file() {
-            std::fs::create_dir_all(&ai).map_err(|e| e.to_string())?;
-            fsutil::atomic_write(&p, content.as_bytes())?;
-            steps.push(format!("创建 .ai/{name}"));
-        }
-    }
-    let mem_dir = ai.join("memory");
-    if !mem_dir.is_dir() {
-        std::fs::create_dir_all(&mem_dir).map_err(|e| e.to_string())?;
-        steps.push("创建 .ai/memory/".into());
-    }
-    // 记忆文件按主题归档（YYYY-MM-DD-memoryTitle.md），由各 agent 首次记录时创建，
-    // init 不再预建按日命名的日志文件
-
-    let project_id: i64 = store.with(|conn| {
-        conn.execute(
-            "INSERT INTO projects(path, name) VALUES (?1, ?2)
-             ON CONFLICT(path) DO UPDATE SET name = excluded.name",
-            rusqlite::params![path, project_name(path)],
-        )
-        .map_err(|e| e.to_string())?;
-        Ok(conn.query_row(
-            "SELECT id FROM projects WHERE path = ?1",
-            rusqlite::params![path],
-            |row| row.get(0),
-        )
-        .map_err(|e| e.to_string())?)
-    })?;
-
-    let files = instruction_files(root);
-    if files.is_empty() {
-        steps.push("未找到 AGENTS.md / CLAUDE.md —— 桥接块未注入（可手动创建指令文件后重新 init）".into());
-    }
-    for (agent, file) in files {
-        let content = std::fs::read_to_string(&file).unwrap_or_default();
-        let (new_content, replaced) = upsert_block(&content);
-        let backup_dir = store::backups_dir().join("bridge");
-        fsutil::backup_file(&file, &backup_dir).ok();
-        fsutil::atomic_write(&file, new_content.as_bytes())?;
-        let hash = fnv1a(&new_content);
-        store.with(|conn| {
-            conn.execute(
-                "INSERT INTO bridge_targets(project_id, agent, file_path, block_hash, injected_at)
-                 VALUES (?1, ?2, ?3, ?4, datetime('now','localtime'))
-                 ON CONFLICT(project_id, file_path) DO UPDATE SET
-                   agent = excluded.agent, block_hash = excluded.block_hash,
-                   injected_at = excluded.injected_at",
-                rusqlite::params![project_id, agent, file.to_string_lossy(), hash],
-            )
-            .map_err(|e| e.to_string())?;
-            Ok(())
-        })?;
-        steps.push(format!(
-            "注入 {} {}",
-            file.file_name().unwrap_or_default().to_string_lossy(),
-            if replaced { "（替换标记块）" } else { "（追加）" }
-        ));
-    }
-    store.with(|conn| {
-        store::log_op(conn, "project.init", path, serde_json::json!({ "steps": steps }));
-        Ok(())
-    })?;
-    Ok(steps)
-}
-
-/// sync：漂移检测并恢复标记块
-pub fn sync_project_bridge(store: &Store, path: &str) -> Res<Vec<String>> {
-    let root = Path::new(path);
-    let mut steps = Vec::new();
-    let project_id: Option<i64> = store.with(|conn| {
-        Ok(conn
-            .query_row(
-                "SELECT id FROM projects WHERE path = ?1",
-                rusqlite::params![path],
-                |row| row.get(0),
-            )
-            .ok())
-    })?;
-    let Some(project_id) = project_id else {
-        return Err("项目未注册，请先 init".into());
-    };
-    for (_, file) in instruction_files(root) {
-        let content = std::fs::read_to_string(&file).unwrap_or_default();
-        if !content.contains(BLOCK_START) {
-            steps.push(format!("{}：无桥接块（可 init 注入）", file.file_name().unwrap_or_default().to_string_lossy()));
-            continue;
-        }
-        let hash_now = fnv1a(&content);
-        let expected: Option<String> = store.with(|conn| {
-            Ok(conn
-                .query_row(
-                    "SELECT block_hash FROM bridge_targets WHERE project_id = ?1 AND file_path = ?2",
-                    rusqlite::params![project_id, file.to_string_lossy()],
-                    |row| row.get(0),
-                )
-                .ok())
-        })?;
-        if Some(hash_now.clone()) == expected {
-            steps.push(format!("{}：桥接块完好", file.file_name().unwrap_or_default().to_string_lossy()));
-        } else {
-            let (new_content, _) = upsert_block(&content);
-            fsutil::backup_file(&file, &store::backups_dir().join("bridge")).ok();
-            fsutil::atomic_write(&file, new_content.as_bytes())?;
-            let hash = fnv1a(&new_content);
-            store.with(|conn| {
-                conn.execute(
-                    "UPDATE bridge_targets SET block_hash = ?3, injected_at = datetime('now','localtime')
-                     WHERE project_id = ?1 AND file_path = ?2",
-                    rusqlite::params![project_id, file.to_string_lossy(), hash],
-                )
-                .map_err(|e| e.to_string())?;
-                Ok(())
-            })?;
-            steps.push(format!(
-                "{}：检测到漂移，已恢复标记块",
-                file.file_name().unwrap_or_default().to_string_lossy()
-            ));
-        }
-    }
-    store.with(|conn| {
-        store::log_op(conn, "project.sync", path, serde_json::json!({ "steps": steps }));
-        Ok(())
-    })?;
-    Ok(steps)
-}
-
-/// consolidate：读取项目 .workbuddy/memory/*.md（各 agent 自动沉淀）→ 行级去重 → 蒸馏进 .ai/MEMORY.md
-pub fn consolidate_project_bridge(store: &Store, path: &str) -> Res<Vec<String>> {
-    let root = Path::new(path);
-    let ai = root.join(".ai");
-    let memory_md = ai.join("MEMORY.md");
-    if !memory_md.is_file() {
-        return Err("项目尚未 init（.ai/MEMORY.md 不存在）".into());
-    }
-    let existing = std::fs::read_to_string(&memory_md).unwrap_or_default();
-    let mut existing_lines: std::collections::HashSet<String> =
-        existing.lines().map(|l| l.trim().to_string()).collect();
-    let mut added: Vec<String> = Vec::new();
-    let wb_mem_dir = root.join(".workbuddy").join("memory");
-    if let Ok(entries) = std::fs::read_dir(&wb_mem_dir) {
-        let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().map(|x| x == "md").unwrap_or(false)).collect();
-        files.sort();
-        for f in files {
-            let Ok(content) = std::fs::read_to_string(&f) else { continue };
-            let day = f
-                .file_stem()
-                .map(|s| s.to_string_lossy().to_string())
-                .unwrap_or_default();
-            let mut section: Vec<String> = Vec::new();
-            for line in content.lines() {
-                let t = line.trim();
-                if t.len() > 8 && !t.starts_with('#') && !existing_lines.contains(t) {
-                    // 源行已是 bullet 则不加前缀，避免 "- - "
-                    section.push(if t.starts_with("- ") {
-                        t.to_string()
-                    } else {
-                        format!("- {t}")
-                    });
-                    existing_lines.insert(t.to_string());
-                }
-            }
-            if !section.is_empty() {
-                added.push(format!(
-                    "\n## 蒸馏 · {day} · 来源: workbuddy\n{}\n",
-                    section.join("\n")
-                ));
-            }
-        }
-    }
-    let mut steps = Vec::new();
-    if added.is_empty() {
-        steps.push("没有新的蒸馏候选（已全部入 .ai/MEMORY.md）".into());
-    } else {
-        let mut out = existing;
-        if !out.ends_with('\n') {
-            out.push('\n');
-        }
-        for a in &added {
-            out.push_str(a);
-        }
-        fsutil::backup_file(&memory_md, &store::backups_dir().join("memory")).ok();
-        fsutil::atomic_write(&memory_md, out.as_bytes())?;
-        steps.push(format!("已蒸馏 {} 个来源段 → .ai/MEMORY.md（均标注来源与日期）", added.len()));
-    }
-    store.with(|conn| {
-        store::log_op(
-            conn,
-            "project.consolidate",
-            path,
-            serde_json::json!({ "steps": steps }),
-        );
-        Ok(())
-    })?;
-    Ok(steps)
-}
-
-// ─── 项目记忆文件管理（v2.5 用户导入制：import / list / delete / rename） ───
 
 #[derive(Debug, Serialize)]
 pub struct MemoryListItem {
@@ -1062,24 +751,10 @@ pub async fn memory_global_unify(state: State<'_, Store>) -> Result<Vec<String>,
     unify_global_memory(&state)
 }
 
+/// 已注册项目精简列表（v2.6：init/sync/蒸馏移交 memory-bridge skill，此处仅浏览管理）
 #[tauri::command]
-pub async fn projects_overview(state: State<'_, Store>) -> Result<Vec<ProjectInfo>, String> {
-    overview_projects(&state)
-}
-
-#[tauri::command]
-pub async fn project_init(state: State<'_, Store>, path: String) -> Result<Vec<String>, String> {
-    init_project_bridge(&state, &path)
-}
-
-#[tauri::command]
-pub async fn project_sync(state: State<'_, Store>, path: String) -> Result<Vec<String>, String> {
-    sync_project_bridge(&state, &path)
-}
-
-#[tauri::command]
-pub async fn project_consolidate(state: State<'_, Store>, path: String) -> Result<Vec<String>, String> {
-    consolidate_project_bridge(&state, &path)
+pub async fn projects_list(state: State<'_, Store>) -> Result<Vec<ProjectBrief>, String> {
+    list_projects(&state)
 }
 
 /// 导入项目（用户手动选择目录；v2.5 起项目注册表为纯手动制）

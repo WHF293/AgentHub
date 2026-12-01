@@ -203,37 +203,23 @@ fn main() {
         println!("共 {} 个市场技能", catalog.skills.len());
         return;
     }
-    // 无头模式：agenthub.exe --bridge-test <项目路径>  M6 桥接全链路：init → sync → consolidate
-    if let Some(path) = args
+    // 无头模式：agenthub.exe --export-skill <name>  把中央仓库 skill 打包为 zip（分发用）
+    if let Some(name) = args
         .iter()
-        .position(|a| a == "--bridge-test")
+        .position(|a| a == "--export-skill")
         .and_then(|i| args.get(i + 1))
     {
-        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
-        let overview = agenthub_lib::memory::overview_projects(&store).expect("项目注册失败");
-        println!(
-            "已知项目 {} 个；{}",
-            overview.len(),
-            overview
-                .iter()
-                .map(|p| format!("{}(.ai={})", p.name, p.ai_ready))
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-        println!("── init ──");
-        for s in agenthub_lib::memory::init_project_bridge(&store, path).expect("init 失败") {
-            println!("  {s}");
-        }
-        println!("── sync ──");
-        for s in agenthub_lib::memory::sync_project_bridge(&store, path).expect("sync 失败") {
-            println!("  {s}");
-        }
-        println!("── consolidate ──");
-        for s in agenthub_lib::memory::consolidate_project_bridge(&store, path).expect("蒸馏失败") {
-            println!("  {s}");
+        match agenthub_lib::skillpack::export_skill_zip(name) {
+            Ok(path) => println!("已导出 {name} → {path}"),
+            Err(e) => {
+                eprintln!("导出失败: {e}");
+                std::process::exit(1);
+            }
         }
         return;
     }
+    // v2.6：--bridge-test 已移除（项目桥接 init/sync/蒸馏移交 memory-bridge skill，
+    // agent 会话内执行；Memory 岛仅保留 .ai/ 文件浏览管理）
     // 无头模式：agenthub.exe --wb-sessions  列出当前账号会话（验证 sessions.rs 会话列出）
     if args.iter().any(|a| a == "--wb-sessions") {
         let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");

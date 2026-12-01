@@ -74,6 +74,20 @@ pub fn run() {
             let store = store::Store::open().expect("初始化 ~/.agenthub 失败");
             app.manage(store);
 
+            // 内置 skill 落盘（memory-bridge 等）：中央仓库缺失才写入，用户本地更新不覆盖
+            if let Ok(installed) = skillpack::sync_builtin_skills() {
+                if !installed.is_empty() {
+                    let _ = std::fs::write(
+                        store::hub_dir().join("logs").join("builtin-skills.log"),
+                        format!(
+                            "[{}] 落盘内置 skill: {}\n",
+                            chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
+                            installed.join(", ")
+                        ),
+                    );
+                }
+            }
+
             // 后台常驻采集线程：启动即全量+增量，之后每 60s 一次增量巡检
             // （增量续扫修复后毫秒级，不依赖页面打开；独立 WAL 连接，不与 UI 抢锁。
             //  数据常新后，前端 Usage 页只需查库，不再主动触发采集。
@@ -168,6 +182,7 @@ pub fn run() {
             agenthub_core::commands::relink_skill,
             agenthub_core::commands::set_skill_enabled,
             agenthub_core::commands::skill_delete,
+            agenthub_core::skillpack::skill_export_zip,
             agenthub_core::commands::recent_op_log,
             agenthub_core::commands::set_close_to_tray,
             agenthub_core::plugins::plugin_list,
@@ -191,11 +206,8 @@ pub fn run() {
             agenthub_core::memory::memory_read,
             agenthub_core::memory::memory_write,
             agenthub_core::memory::memory_global_unify,
-            agenthub_core::memory::projects_overview,
-            agenthub_core::memory::project_init,
-            agenthub_core::memory::project_sync,
-            agenthub_core::memory::project_consolidate,
-            // 项目记忆文件管理（v2.5 用户导入制）
+            // 项目记忆：v2.6 起 init/sync/蒸馏移交 memory-bridge skill，仅保留浏览管理
+            agenthub_core::memory::projects_list,
             agenthub_core::memory::project_import,
             agenthub_core::memory::memory_files_list,
             agenthub_core::memory::memory_file_delete,

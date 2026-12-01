@@ -13,6 +13,7 @@ pub mod memory;
 pub mod migrate;
 pub mod modelfetch;
 pub mod plugins;
+pub mod skillpack;
 pub mod store;
 pub mod unbind;
 pub mod update;

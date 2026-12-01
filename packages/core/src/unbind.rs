@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use crate::adapters::{self, eq_path, UnbindOpts};
 use crate::fsutil::{self, Res};
-use crate::memory::{BLOCK_END, BLOCK_START};
+use crate::memory::{BLOCK_END, BLOCK_START, MB_END, MB_START};
 use crate::store::{self, Store};
 
 /// app_settings 键：解绑标志
@@ -305,17 +305,29 @@ pub fn unbind_all(store: &Store) -> Res<UnbindReport> {
                 let Ok(content) = std::fs::read_to_string(&f) else {
                     continue;
                 };
-                let (Some(s), Some(e_rel)) = (content.find(BLOCK_START), content.find(BLOCK_END))
-                else {
-                    continue;
-                };
-                if e_rel < s {
+                let mut out = content.clone();
+                let mut cleaned = false;
+                // 兼容两代桥接块标记（agent-hub / memory-bridge），各清理一次
+                for (start, end) in [
+                    (BLOCK_START, BLOCK_END),
+                    (MB_START, MB_END),
+                ] {
+                    let (Some(s), Some(e_rel)) = (out.find(start), out.find(end)) else {
+                        continue;
+                    };
+                    if e_rel < s {
+                        continue;
+                    }
+                    let mut next = String::new();
+                    next.push_str(out[..s].trim_end());
+                    next.push('\n');
+                    next.push_str(out[e_rel + end.len()..].trim_start_matches('\n'));
+                    out = next;
+                    cleaned = true;
+                }
+                if !cleaned {
                     continue;
                 }
-                let mut out = String::new();
-                out.push_str(content[..s].trim_end());
-                out.push('\n');
-                out.push_str(content[e_rel + BLOCK_END.len()..].trim_start_matches('\n'));
                 if fsutil::backup_file(&f, &archive_dir.join("bridge")).is_ok()
                     && fsutil::atomic_write(&f, out.as_bytes()).is_ok()
                 {

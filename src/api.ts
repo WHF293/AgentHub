@@ -107,6 +107,9 @@ export const setSkillEnabled = (name: string, enabled: boolean) =>
 
 export const skillDelete = (name: string) => invoke<void>('skill_delete', { name });
 
+/** 导出 skill 为 zip（含全部子目录），返回 zip 完整路径（~/.agenthub/exports/） */
+export const skillExportZip = (name: string) => invoke<string>('skill_export_zip', { name });
+
 export interface PluginSkillItem {
   /** 运行时技能名（plugin:目录名，如 github:commit） */
   name: string;
@@ -659,18 +662,12 @@ export interface MemoryFile {
   updated: string;
 }
 
-export interface BridgeStatus {
-  file: string;
-  injected: boolean;
-  drifted: boolean;
-}
-
-export interface ProjectInfo {
+/** 已注册项目（v2.6 精简版：init/sync/蒸馏移交 memory-bridge skill，仅浏览管理） */
+export interface ProjectBrief {
   path: string;
   name: string;
+  /** .ai/MEMORY.md 是否就绪 */
   ai_ready: boolean;
-  bridges: BridgeStatus[];
-  consolidate_candidates: number;
 }
 
 export interface MemoryListItem {
@@ -697,11 +694,7 @@ export const memoryFileRename = (path: string, name: string) =>
 export const memoryWrite = (path: string, content: string, allowZcodeAgents: boolean) =>
   invoke<void>('memory_write', { input: { path, content, allow_zcode_agents: allowZcodeAgents } });
 export const memoryGlobalUnify = () => invoke<string[]>('memory_global_unify');
-export const projectsOverview = () => invoke<ProjectInfo[]>('projects_overview');
-export const projectInit = (path: string) => invoke<string[]>('project_init', { path });
-export const projectSync = (path: string) => invoke<string[]>('project_sync', { path });
-export const projectConsolidate = (path: string) =>
-  invoke<string[]>('project_consolidate', { path });
+export const projectsList = () => invoke<ProjectBrief[]>('projects_list');
 
 // ─── 解绑域（Setting 岛「解绑与卸载」卡片） ───
 

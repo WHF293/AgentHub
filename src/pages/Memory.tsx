@@ -8,15 +8,12 @@ import {
   memoryGlobalUnify,
   memoryRead,
   memoryWrite,
-  projectConsolidate,
   projectImport,
-  projectInit,
-  projectSync,
-  projectsOverview,
+  projectsList,
   revealPath,
   type MemoryFile,
   type MemoryListItem,
-  type ProjectInfo,
+  type ProjectBrief,
 } from '../api';
 import { PageHeader } from '../common/components/PageHeader';
 import { LogoMark } from '../common/components/LogoMark';
@@ -330,9 +327,10 @@ function stepList(steps: string[]) {
   );
 }
 
-/** G2 项目记忆：用户手动导入制 —— 导入 / 按项目展开收起 / .ai/memory 文件级编辑·复制·删除·重命名 */
+/** G2 项目记忆：v2.6 起 init/sync/蒸馏由 memory-bridge skill 在 agent 会话内执行，
+ *  本 Tab 仅保留浏览管理（导入 / .ai/memory 文件级查看·编辑·复制·删除·重命名） */
 function ProjectMemory() {
-  const [projects, setProjects] = useState<ProjectInfo[] | null>(null);
+  const [projects, setProjects] = useState<ProjectBrief[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -352,13 +350,11 @@ function ProjectMemory() {
   // 文件重命名态
   const [renamePath, setRenamePath] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
-  // 一键蒸馏进度提示
-  const [distillProgress, setDistillProgress] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setError(null);
     try {
-      setProjects(await projectsOverview());
+      setProjects(await projectsList());
     } catch (e) {
       setError(String(e));
     }
@@ -397,37 +393,9 @@ function ProjectMemory() {
     }
   }, []);
 
-  /** 一键蒸馏：顺序对所有有候选的项目执行 consolidate（逐个跑，进度实时反馈） */
-  const consolidateAll = async () => {
-    const list = (projects ?? []).filter((p) => p.consolidate_candidates > 0);
-    if (list.length === 0) {
-      toast('所有项目都没有蒸馏候选');
-      return;
-    }
-    setBusy('all-distill');
-    setError(null);
-    let ok = 0;
-    const failed: string[] = [];
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      setDistillProgress(`一键蒸馏中 ${i + 1}/${list.length} · ${p.name}`);
-      try {
-        await projectConsolidate(p.path);
-        ok++;
-      } catch (e) {
-        failed.push(`${p.name}：${e}`);
-      }
-    }
-    setDistillProgress(null);
-    setBusy(null);
-    if (failed.length > 0) {
-      setError(`一键蒸馏部分失败：\n${failed.join('\n')}`);
-    }
-    toast(`一键蒸馏完成：成功 ${ok}/${list.length} 个项目`);
-    await refresh();
-  };
+  /** 一键蒸馏（v2.6 已移除）：init/sync/蒸馏移交 memory-bridge skill，agent 会话内执行 */
 
-  const toggle = (p: ProjectInfo) => {
+  const toggle = (p: ProjectBrief) => {
     if (expanded === p.path) {
       setExpanded(null);
       setFiles(null);
@@ -549,20 +517,7 @@ function ProjectMemory() {
           项目记忆（{projects?.length ?? '…'} 个已导入）
         </h5>
         <span style={{ flex: 1 }} />
-        {distillProgress && <span className="chip warn">{distillProgress}</span>}
         {message && <span className="chip ok">{message}</span>}
-        <button
-          className="btn p"
-          onClick={() => void consolidateAll()}
-          disabled={busy !== null || projects === null}
-          title="顺序蒸馏所有有候选的项目，把 .workbuddy/memory/ 自动日志合并进各自 .ai/MEMORY.md"
-        >
-          ⚗ 一键蒸馏
-          {(() => {
-            const total = (projects ?? []).reduce((s, p) => s + p.consolidate_candidates, 0);
-            return total > 0 ? `（${total}）` : '';
-          })()}
-        </button>
         <button className="btn gh" onClick={refresh}>↻ 刷新</button>
         <button className="btn p" onClick={() => void importProject()} disabled={busy !== null}>
           ✦ 导入新项目
@@ -617,31 +572,14 @@ function ProjectMemory() {
                 <div className="nm">
                   {p.name}
                   {p.ai_ready ? (
-                    <span className="chip ok" style={{ marginLeft: 6 }}>已桥接 .ai</span>
+                    <span className="chip ok" style={{ marginLeft: 6 }}>已建 .ai</span>
                   ) : (
-                    <span className="chip warn" style={{ marginLeft: 6 }}>未桥接</span>
-                  )}
-                  {p.bridges.some((b) => b.drifted) && (
-                    <span className="chip err" style={{ marginLeft: 6 }}>桥接块漂移</span>
-                  )}
-                </div>
-                <div className="ds">
-                  {p.path}
-                  {p.bridges.length > 0 && (
-                    <>
-                      {' · '}
-                      {p.bridges
-                        .map(
-                          (b) =>
-                            `${b.file} ${b.drifted ? '漂移' : b.injected ? '✓' : '未注入'}`,
-                        )
-                        .join(' · ')}
-                    </>
-                  )}
-                  {p.consolidate_candidates > 0 && (
-                    <> · 蒸馏候选 {p.consolidate_candidates} 条</>
+                    <span className="chip warn" style={{ marginLeft: 6 }}>
+                      未建 .ai（agent 会话内由 memory-bridge skill init）
+                    </span>
                   )}
                 </div>
+                <div className="ds">{p.path}</div>
               </div>
               <button
                 className="btn gh"
@@ -651,25 +589,6 @@ function ProjectMemory() {
               >
                 📁
               </button>
-              {p.ai_ready ? (
-                <>
-                  <button className="btn gh" style={{ fontSize: 11 }} onClick={() => void run('sync', p.path, () => projectSync(p.path))} disabled={busy !== null}>
-                    ↻ sync
-                  </button>
-                  <button
-                    className="btn gh"
-                    style={{ fontSize: 11 }}
-                    onClick={() => void run('蒸馏', p.path, () => projectConsolidate(p.path))}
-                    disabled={busy !== null}
-                  >
-                    ⚗ 蒸馏{p.consolidate_candidates > 0 ? `（${p.consolidate_candidates}）` : ''}
-                  </button>
-                </>
-              ) : (
-                <button className="btn p" style={{ fontSize: 11 }} onClick={() => void run('init', p.path, () => projectInit(p.path))} disabled={busy !== null}>
-                  ✦ init
-                </button>
-              )}
             </div>
             {expanded === p.path && (
               <div
@@ -852,51 +771,44 @@ function ProjectMemory() {
 
       <div style={{ marginTop: 12 }}>
         <div style={{ fontSize: 11, color: 'var(--color-text-3)', marginBottom: 6 }}>
-          桥接块预览（幂等标记，注入到各指令文件；只替换标记内内容，绝不碰手写部分）
+          项目记忆执行方式（v2.6 起）
         </div>
         <div
-          style={{
-            border: '1px solid var(--color-border)',
-            borderRadius: 12,
-            padding: 12,
-            background: 'var(--color-code-bg)',
-            fontFamily: 'Consolas, monospace',
-            fontSize: 11,
-            lineHeight: 1.8,
-            color: 'var(--color-text-2)',
-          }}
+          className="card"
+          style={{ padding: 12, fontSize: 11.5, lineHeight: 1.9, color: 'var(--color-text-2)' }}
         >
-          {'<!-- agent-hub:start -->'}
-          <br />
-          本项目所有 AI agent 共享记忆位于 <span style={{ color: 'var(--color-primary-strong)' }}>.ai/</span>：
-          <br />
-          {'- 开始任务前，先读 .ai/MEMORY.md 和 .ai/memory/ 下与任务相关的记忆文件'}
-          <br />
-          {'- 完成实质工作后，记入 .ai/memory/（按主题归档，同一主题追加进已有文件）'}
-          <br />
-          {'  - 文件名规范：YYYY-MM-DD-memoryTitle.md，如 2026-11-26-antd组件库踩坑记录.md'}
-          <br />
-          {'  - 每条记录必须标注记录人与时间：- [YYYY-MM-DD HH:MM @agent名] 记录内容'}
-          <br />
-          {'- 稳定的项目约定写入 .ai/PROJECT.md'}
-          <br />
-          {'<!-- agent-hub:end -->'}
+          <div>
+            · 本岛只负责 <b>浏览管理</b>：导入项目、查看 / 编辑 / 复制 / 删除 / 重命名 .ai/memory/ 下的记忆文件。
+          </div>
+          <div>
+            · <b>init（建 .ai/ + 注入桥接块）、sync（漂移恢复）、蒸馏（自动沉淀合并进 .ai/MEMORY.md）</b>
+            已移交 <span style={{ color: 'var(--color-primary-strong)' }}>memory-bridge skill</span>，
+            在 agent 会话内执行（如对 agent 说「给这个项目 init 记忆桥接」）。
+          </div>
+          <div>
+            · skill 从 <b>Skill 岛</b>安装（中央仓库 / 市场分发）；写记忆前会按「有效记忆判定闸门」过滤，
+            只沉淀复现性坑 / 固定流程 / 外部事实 / 已定决策等可改变未来会话行为的内容。
+          </div>
+          <div>
+            · 桥接块标记：<code>{'<!-- memory-bridge:start/end -->'}</code>
+            （旧 <code>{'<!-- agent-hub:start/end -->'}</code> 块继续有效，解绑时一并清理）。
+          </div>
         </div>
         <div style={{ fontSize: 10.5, color: 'var(--color-text-3)', marginTop: 8 }}>
-          · 项目为用户手动导入（不再自动识别）· 蒸馏读取项目 .workbuddy/memory/ 自动沉淀，
-          去重后标注来源与日期追加进 .ai/MEMORY.md · Windows 上不做文件级 symlink 桥接
+          · 项目为用户手动导入（不再自动识别）· 记忆文件按 YYYY-MM-DD-memoryTitle.md 主题归档 ·
+          全局记忆统一仍在「全局记忆」Tab / agenthub.exe --unify-memory
         </div>
       </div>
     </div>
   );
 }
 
-/** M6 Memory 岛 —— 全局记忆 + 项目记忆 .ai 桥接 */
+/** M6 Memory 岛 —— 全局记忆（统一/编辑）+ 项目记忆 .ai/ 浏览管理（执行层 = memory-bridge skill） */
 export function MemoryPage() {
   const [tab, setTab] = useState<Tab>('global');
   return (
     <div>
-      <PageHeader title="Memory" sub="全局记忆（用户级）+ 项目记忆 .ai/（跨 Agent 共享）" />
+      <PageHeader title="Memory" sub="全局记忆（用户级）+ 项目记忆 .ai/ 浏览管理（init/蒸馏由 memory-bridge skill 执行）" />
       <div className="mb-3 flex items-center" style={{ gap: 8 }}>
         {(
           [

@@ -67,7 +67,7 @@ agenthub.exe --claude-setup --base-url <url> --api-key <key> [--model <m>] [--sm
                                                              # Claude Code 模型托管一步到位（settings.json env + 跳过引导）
 agenthub.exe --import-ccswitch <备份文件路径>                 # cc-switch SQL 备份用量导入（明细+30天前日汇总，ccs: 前缀幂等）
 agenthub.exe --market-refresh                                # Skill 市场目录刷新
-agenthub.exe --bridge-test <项目路径>                        # Memory 桥接 init/sync/consolidate
+agenthub.exe --export-skill <skill名>                        # skill 打包为 zip（分发无 AgentHub 用户）
 agenthub.exe --unify-memory                                  # 全局记忆统一：真身 ~/.agenthub/MEMORY.md + 双端建链
 ```
 
@@ -87,7 +87,11 @@ packages/core/          agenthub-core 共享内核
                         AgentAdapter::collect_usage 钩子分发各插件包，引擎不感知具体 agent
   src/{modelfetch,market,update,memory,commands,fsutil}.rs
                         通用域：模型候选链 / Skill 市场 / 在线更新 / Memory（注册表驱动全局
-                        记忆 + .ai/ 桥接）/ IPC 命令 / 软链三级策略 + 原子写 + 备份 + fnv1a
+                        记忆 + .ai/ 文件浏览管理；v2.6 起项目桥接 init/sync/蒸馏移交
+                        memory-bridge skill）/ IPC 命令 / 软链三级策略 + 原子写 + 备份 + fnv1a
+  src/skillpack.rs      内置 skill 编译期嵌入（builtin-skills/）启动落盘（缺才写、不覆盖）+
+                        skill 导出 zip（~/.agenthub/exports/，GUI 按钮 + --export-skill）
+builtin-skills/         内置 skill 源（memory-bridge），skillpack 编译期 include_str 嵌入
 packages/workbuddy/     agenthub-plugin-workbuddy：adapter.rs（逐项链 + mcp.json disabled）+
                         account/sessions/checkin + quota_wb（积分）+ usage_wb（projects jsonl
                         请求级采集 + 快照兜底 + 账号回填）+ provider_wb（models.json 写穿）

@@ -55,7 +55,7 @@ const SECTIONS: ArchSection[] = [
   {
     id: 'memory',
     title: 'Memory 岛架构',
-    desc: '全局记忆统一真身 ~/.agenthub/MEMORY.md，各启用端以文件符号链接共写；项目记忆 .ai/ 桥接：init 注入标记块 / sync FNV 指纹漂移检测 / consolidate 蒸馏。统一与写入均只对已启用插件生效。',
+    desc: '全局记忆双层：共享真身 ~/.agenthub/MEMORY.md（各启用端符号链接共写，内嵌 agent-links 标记块索引）+ <agent>-global-memory.md Agent 特定记忆（按需读取不互注入）；项目记忆用户手动导入制：init 注入标记块 / sync FNV 指纹漂移检测 / consolidate 蒸馏（一键全项目）/ .ai/memory 文件级管理（备份+路径守卫）。',
     img: memoryArch,
   },
 ];

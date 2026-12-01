@@ -47,9 +47,10 @@
 
   <rect x="54" y="496" width="264" height="112" rx="8" ry="8" fill="#faf5ff" stroke="#a78bfa" stroke-width="1.5"/>
   <text x="186.0" y="519.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">中央仓库 ~/.agenthub</text>
-  <text x="186.0" y="537" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">skills/ · MEMORY.md（全局记忆真身）</text>
-  <text x="186.0" y="553" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">agenthub.db · backups/（删除前快照兜底）</text>
-  <text x="186.0" y="569" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">keys/（额度文件）· market-cache/</text>
+  <text x="186.0" y="537" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">skills/ · MEMORY.md（共享真身）</text>
+  <text x="186.0" y="553" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">&lt;agent&gt;-global-memory.md（Agent 特定记忆）</text>
+  <text x="186.0" y="569" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">agenthub.db · backups/（删除前快照兜底）</text>
+  <text x="186.0" y="585" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">keys/（额度文件）· market-cache/</text>
   <text x="186.0" y="592" font-size="10.5" fill="#a78bfa" font-weight="600" text-anchor="middle">一份配置，多端生效</text>
 
   <rect x="348" y="496" width="264" height="112" rx="8" ry="8" fill="#f0fdf4" stroke="#2e9e74" stroke-width="1.5"/>

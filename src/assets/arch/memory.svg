@@ -9,76 +9,100 @@
     <marker id="m-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#dc2626"/></marker>
   </defs>
   <rect width="960" height="640" fill="#ffffff"/>
-  <text x="480.0" y="34" font-size="17" fill="#111827" font-weight="700" text-anchor="middle">Memory 岛架构 —— 全局记忆统一真身 × 项目 .ai/ 桥接</text>
-  <rect x="54" y="76" width="250" height="84" rx="8" ry="8" fill="#eff6ff" stroke="#4aa3df" stroke-width="1.5"/>
-  <text x="179.0" y="101.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">~/.zcode/AGENTS.md</text>
-  <text x="179.0" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">文件符号链接 → 真身</text>
-  <text x="179.0" y="134" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">默认只读（需显式解锁）</text>
-  <rect x="355" y="76" width="250" height="96" rx="8" ry="8" fill="#ddf3e9" stroke="#3eb489" stroke-width="1.5"/>
-  <text x="480.0" y="101.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">~/.agenthub/MEMORY.md</text>
-  <text x="480.0" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">双端唯一真身 · 共写唯一入口</text>
-  <text x="480.0" y="134" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">编辑 → 解析链接到真身</text>
-  <text x="480.0" y="150" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">→ 备份 → 原子写</text>
-  <rect x="656" y="76" width="250" height="84" rx="8" ry="8" fill="#f0fdf4" stroke="#2e9e74" stroke-width="1.5"/>
-  <text x="781.0" y="101.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">WB 用户级 MEMORY.md</text>
-  <text x="781.0" y="118" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">user-*-personal/MEMORY.md</text>
-  <text x="781.0" y="134" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">文件符号链接 → 真身</text>
-  <rect x="355" y="212" width="250" height="72" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="480.0" y="237.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">unify_global_memory（幂等）</text>
-  <text x="480.0" y="254" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">种子合并 → 备份 → 建链 → 失败还原</text>
-  <text x="480.0" y="270" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">预检：无法建 symlink 则整体不动</text>
-  <text x="480" y="296" font-size="12" fill="#6b7280" font-weight="600" text-anchor="middle">—  项目记忆 · .ai/ 桥接  —</text>
-  <rect x="54" y="330" width="250" height="104" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="179.0" y="355.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">项目注册（自动）</text>
-  <text x="179.0" y="372" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">ZCode recentProjects</text>
-  <text x="179.0" y="388" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">WB workbuddy.db sessions.cwd</text>
-  <text x="179.0" y="404" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">projects 表（去缓存/去重）</text>
-  <rect x="355" y="330" width="250" height="104" rx="8" ry="8" fill="#faf5ff" stroke="#a78bfa" stroke-width="1.5"/>
-  <text x="480.0" y="355.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">init</text>
-  <text x="480.0" y="372" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">创建 .ai/：PROJECT.md / MEMORY.md</text>
-  <text x="480.0" y="388" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">memory/&lt;日期&gt;-&lt;主题&gt;.md 按主题追加</text>
-  <text x="480.0" y="404" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">注入 agent-hub 标记块</text>
-  <text x="480.0" y="420" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">→ AGENTS.md / CLAUDE.md（幂等 upsert）</text>
-  <rect x="656" y="330" width="250" height="104" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="781.0" y="355.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">sync / 漂移检测</text>
-  <text x="781.0" y="372" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">FNV-1a 全文指纹</text>
-  <text x="781.0" y="388" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">vs bridge_targets.block_hash</text>
-  <text x="781.0" y="404" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">漂移 → 恢复标记块</text>
-  <rect x="355" y="470" width="250" height="76" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="480.0" y="495.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">consolidate 蒸馏候选</text>
-  <text x="480.0" y="512" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">.workbuddy/memory/*.md</text>
-  <text x="480.0" y="528" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">未入 .ai/MEMORY.md 的行（粗估）</text>
-  <rect x="54" y="470" width="250" height="100" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="179.0" y="495.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">桥接块标记</text>
-  <text x="179.0" y="512.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">&lt;!-- agent-hub:start --&gt;</text>
-  <text x="179.0" y="527.5" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">……共享记忆约定……</text>
-  <text x="179.0" y="543.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">&lt;!-- agent-hub:end --&gt;</text>
-  <rect x="656" y="470" width="250" height="100" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="781.0" y="495.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">隐私与路径安全</text>
-  <text x="781.0" y="512.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">仅允许 ~/.workbuddy / ~/.zcode</text>
-  <text x="781.0" y="527.5" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">~/.agenthub 与已注册项目目录</text>
-  <text x="781.0" y="543.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">WB 系统记忆文件（RAW_JSON）永不列出</text>
-  <line x1="304" y1="118" x2="355" y2="118" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
-  <rect x="285.0" y="95.5" width="90" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="330" y="107.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">symlink</text>
-  <line x1="656" y1="118" x2="605" y2="118" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
-  <rect x="585.0" y="95.5" width="90" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="630" y="107.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">symlink</text>
-  <line x1="480" y1="172" x2="480" y2="212" stroke="#6b7280" stroke-width="1.8" marker-end="url(#m-gray)" stroke-dasharray="4,3"/>
-  <rect x="452.0" y="183.5" width="56" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="480" y="195.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">统一建链</text>
-  <line x1="304" y1="382" x2="355" y2="382" stroke="#ea580c" stroke-width="1.8" marker-end="url(#m-orange)"/>
-  <rect x="285.0" y="359.5" width="90" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="330" y="371.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">注册→init</text>
-  <line x1="605" y1="362" x2="656" y2="362" stroke="#6b7280" stroke-width="1.8" marker-end="url(#m-gray)" stroke-dasharray="4,3"/>
-  <rect x="602.0" y="339.5" width="56" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="630" y="351.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">指纹登记</text>
-  <line x1="656" y1="402" x2="605" y2="402" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
-  <rect x="596.5" y="415.5" width="67" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="630" y="427.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">恢复标记块</text>
-  <line x1="480" y1="434" x2="480" y2="470" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
-  <rect x="463.5" y="443.5" width="33" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
-  <text x="480" y="455.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">蒸馏</text>
+  <text x="480.0" y="34" font-size="17" fill="#111827" font-weight="700" text-anchor="middle">Memory 岛架构 —— 全局记忆真身 + Agent 拆分 × 项目 .ai/ 桥接</text>
+
+  <text x="480" y="64" font-size="12" fill="#6b7280" font-weight="600" text-anchor="middle">—  全局记忆 · 统一真身 + Agent 特定记忆拆分  —</text>
+
+  <rect x="54" y="72" width="230" height="100" rx="8" ry="8" fill="#eff6ff" stroke="#4aa3df" stroke-width="1.5"/>
+  <text x="169.0" y="95.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">~/.zcode/AGENTS.md</text>
+  <text x="169.0" y="111" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">＋ WB user-*-personal/MEMORY.md</text>
+  <text x="169.0" y="127" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">双端用户级文件符号链接 → 真身</text>
+  <text x="169.0" y="143" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">ZCode 端默认只读（需显式解锁）</text>
+
+  <rect x="324" y="72" width="312" height="100" rx="8" ry="8" fill="#ddf3e9" stroke="#3eb489" stroke-width="1.5"/>
+  <text x="480.0" y="93.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">~/.agenthub/MEMORY.md（共享真身）</text>
+  <text x="480.0" y="110" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">各启用 Agent 共写唯一入口</text>
+  <text x="480.0" y="126" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">内嵌 agent-links 标记块（幂等 upsert）：</text>
+  <text x="480.0" y="142" font-size="10.5" fill="#9333ea" font-weight="400" text-anchor="middle">索引各 &lt;agent&gt;-global-memory.md，Agent 按需读取，不互注入上下文</text>
+  <text x="480.0" y="158" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">编辑 → 链接解析到真身 → 备份 → 原子写</text>
+
+  <rect x="676" y="72" width="230" height="100" rx="8" ry="8" fill="#f0fdf4" stroke="#2e9e74" stroke-width="1.5"/>
+  <text x="791.0" y="95.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">&lt;agent&gt;-global-memory.md</text>
+  <text x="791.0" y="111" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">Agent 特定记忆真身（~/.agenthub/）</text>
+  <text x="791.0" y="127" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">每启用插件一个 · 幂等创建</text>
+  <text x="791.0" y="143" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">仅对应 Agent 读取（如 WB CLI 用法）</text>
+
+  <rect x="324" y="196" width="312" height="56" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="480.0" y="217.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">unify_global_memory（幂等）</text>
+  <text x="480.0" y="234" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">种子合并 → 备份 → 建链 → agent 文件与链接区同步落盘</text>
+
+  <text x="480" y="286" font-size="12" fill="#6b7280" font-weight="600" text-anchor="middle">—  项目记忆 · 用户手动导入制（无自动发现）  —</text>
+
+  <rect x="54" y="302" width="230" height="104" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="169.0" y="327.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">用户手动导入</text>
+  <text x="169.0" y="344" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">「导入新项目」选择本地文件夹</text>
+  <text x="169.0" y="360" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">projects 表幂等 upsert</text>
+  <text x="169.0" y="376" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">v2.5 起移除自动发现</text>
+  <text x="169.0" y="392" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">（ZCode recent / WB cwd 不再入表）</text>
+
+  <rect x="324" y="302" width="312" height="104" rx="8" ry="8" fill="#faf5ff" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="480.0" y="323.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">init 桥接</text>
+  <text x="480.0" y="340" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">创建 .ai/：PROJECT.md / MEMORY.md / memory/</text>
+  <text x="480.0" y="356" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">memory/&lt;日期&gt;-&lt;主题&gt;.md 按主题追加（同主题不另建文件）</text>
+  <text x="480.0" y="372" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">每条记录标注 [YYYY-MM-DD HH:MM @agent]</text>
+  <text x="480.0" y="388" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">桥接块幂等 upsert → AGENTS.md / CLAUDE.md</text>
+
+  <rect x="676" y="302" width="230" height="104" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="791.0" y="327.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">sync / 漂移检测</text>
+  <text x="791.0" y="344" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">FNV-1a 全文指纹</text>
+  <text x="791.0" y="360" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">vs bridge_targets.block_hash</text>
+  <text x="791.0" y="376" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">漂移 → 恢复标记块</text>
+
+  <rect x="54" y="446" width="230" height="118" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="169.0" y="469.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">标记块（幂等替换区）</text>
+  <text x="169.0" y="487.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">&lt;!-- agent-hub:start --&gt;</text>
+  <text x="169.0" y="502.5" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">……共享记忆约定……</text>
+  <text x="169.0" y="518.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">&lt;!-- agent-hub:end --&gt;</text>
+  <text x="169.0" y="540" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">只替换标记内内容，绝不碰手写部分</text>
+
+  <rect x="324" y="446" width="312" height="118" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="480.0" y="469.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">consolidate 蒸馏（支持一键全项目）</text>
+  <text x="480.0" y="487" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">.workbuddy/memory/*.md 行级提取</text>
+  <text x="480.0" y="503" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">按行去重 → 追加 .ai/MEMORY.md（标注来源与日期）</text>
+  <text x="480.0" y="519" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">候选数 = 未入 .ai/MEMORY.md 的行数（UI 括号显示）</text>
+  <text x="480.0" y="541" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">只增不删，源文件不动</text>
+
+  <rect x="676" y="446" width="230" height="118" rx="8" ry="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="791.0" y="469.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">.ai/memory 文件管理</text>
+  <text x="791.0" y="487.0" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">列表 / ✎ 编辑（markdown 渲染预览）/ ⧉ 复制</text>
+  <text x="791.0" y="502.5" font-size="10.5" fill="#6b7280" font-weight="400" text-anchor="middle">✏ 重命名（.md 自动补全）/ 🗑 删除</text>
+  <text x="791.0" y="521" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">删除前备份 backups/memory/</text>
+  <text x="791.0" y="543" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">路径守卫：限已导入项目 memory/ 内</text>
+
+  <line x1="284" y1="122" x2="324" y2="122" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <rect x="276.0" y="99.5" width="56" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="304" y="111.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">symlink</text>
+  <line x1="636" y1="122" x2="676" y2="122" stroke="#9333ea" stroke-width="1.8" marker-end="url(#m-purple)" stroke-dasharray="4,3"/>
+  <rect x="618.0" y="99.5" width="76" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="656" y="111.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">links 索引</text>
+  <line x1="480" y1="172" x2="480" y2="196" stroke="#6b7280" stroke-width="1.8" marker-end="url(#m-gray)" stroke-dasharray="4,3"/>
+  <rect x="452.0" y="175.5" width="56" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="480" y="187.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">统一建链</text>
+
+  <line x1="284" y1="352" x2="324" y2="352" stroke="#ea580c" stroke-width="1.8" marker-end="url(#m-orange)"/>
+  <rect x="276.0" y="329.5" width="76" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="304" y="341.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">注册→init</text>
+  <line x1="636" y1="340" x2="676" y2="340" stroke="#6b7280" stroke-width="1.8" marker-end="url(#m-gray)" stroke-dasharray="4,3"/>
+  <rect x="621.0" y="317.5" width="70" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="656" y="329.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">指纹登记</text>
+  <line x1="676" y1="386" x2="636" y2="386" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <rect x="606.5" y="391.5" width="88" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="650" y="403.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">恢复标记块</text>
+
+  <line x1="480" y1="406" x2="480" y2="446" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
+  <rect x="463.5" y="417.5" width="33" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
+  <text x="480" y="429.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">蒸馏</text>
+
   <rect x="16" y="606" width="928" height="26" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
   <line x1="36" y1="619" x2="62" y2="619" stroke="#16a34a" stroke-width="2" marker-end="url(#m-green)"/>
   <text x="68" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">建链/写入</text>
@@ -86,6 +110,8 @@
   <text x="183" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">UI 控制</text>
   <line x1="266" y1="619" x2="292" y2="619" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
   <text x="298" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">同步/蒸馏</text>
-  <line x1="381" y1="619" x2="407" y2="619" stroke="#6b7280" stroke-width="2" marker-end="url(#m-gray)"/>
-  <text x="413" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">状态（虚线）</text>
+  <line x1="381" y1="619" x2="407" y2="619" stroke="#9333ea" stroke-width="2" marker-end="url(#m-purple)"/>
+  <text x="413" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">索引引用</text>
+  <line x1="496" y1="619" x2="522" y2="619" stroke="#6b7280" stroke-width="2" marker-end="url(#m-gray)"/>
+  <text x="528" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">状态（虚线）</text>
 </svg>

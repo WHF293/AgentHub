@@ -4,9 +4,11 @@ import {
   marketInstall,
   marketRefresh,
   relinkSkill,
+  revealPath,
   runSkillsMigration,
   setSkillEnabled,
   skillDelete,
+  skillExportZip,
   skillsOverview,
   zcodePluginSkills,
   type AppStatus,
@@ -342,6 +344,20 @@ export function SkillsPage() {
     }
   };
 
+  /** 导出 skill 为 zip（分发给未使用 AgentHub 的用户），成功后提供「打开所在文件夹」 */
+  const [exported, setExported] = useState<{ name: string; path: string } | null>(null);
+  const exportZip = async (name: string) => {
+    setError(null);
+    setMessage(null);
+    try {
+      const path = await skillExportZip(name);
+      setExported({ name, path });
+      await refresh();
+    } catch (e) {
+      setError(`导出失败：${e}`);
+    }
+  };
+
   const centralEmpty = (status?.central_skills_count ?? 0) === 0;
   const pendingCount = (items ?? []).filter((s) =>
     s.agents.some((st) => !st.whole_link && st.status !== 'linked'),
@@ -460,6 +476,35 @@ export function SkillsPage() {
         </div>
       )}
 
+      {exported && (
+        <div
+          className="flex items-center"
+          style={{
+            fontSize: 12,
+            color: 'var(--color-success, var(--color-primary))',
+            background: 'color-mix(in srgb, var(--color-primary) 8%, transparent)',
+            borderRadius: 10,
+            padding: '8px 12px',
+            marginBottom: 12,
+            gap: 8,
+          }}
+        >
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            「{exported.name}」已导出：{exported.path}
+          </span>
+          <span
+            className="chip ok"
+            style={{ cursor: 'pointer', flex: 'none' }}
+            onClick={() => void revealPath(exported.path)}
+          >
+            打开文件夹
+          </span>
+          <span className="chip off" style={{ cursor: 'pointer', flex: 'none' }} onClick={() => setExported(null)}>
+            ✕
+          </span>
+        </div>
+      )}
+
       {/* 已安装列表（已安装 / 全部 视图） */}
       {view !== 'missing' &&
         (items === null ? (
@@ -544,6 +589,14 @@ export function SkillsPage() {
                     WB 自动 {item.wb_auto === null ? '?' : item.wb_auto ? '✓' : '关'}
                   </span>
                 )}
+                <span
+                  className="chip off"
+                  style={{ cursor: 'pointer' }}
+                  title="打包为 zip（含子目录），分发给未使用 AgentHub 的用户"
+                  onClick={() => void exportZip(item.name)}
+                >
+                  ⇩ 导出
+                </span>
                 <span className="chip err" style={{ cursor: 'pointer' }} onClick={() => setDeleting(item)}>
                   删除
                 </span>
