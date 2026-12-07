@@ -1,6 +1,7 @@
 # 六大 AI Agent 记忆机制完整速查
 
-> 检索定版：2026-12-01。来源均为官方文档（链接见各节末尾），用于 memory-bridge skill 的
+> 检索定版：2026-12-01；2026-12-06 按官方文档补订 Claude Code Auto Memory 的开关 / 改道与 skills 参数（未实机验证）。
+> 来源均为官方文档（链接见各节末尾），用于 memory-bridge skill 的
 > 兼容性判断与排错。版本演进较快，使用前建议核对官方文档。
 
 ## 1. Claude Code
@@ -27,8 +28,18 @@
 - 加载：每次会话加载索引**前 200 行或 25KB**（先到为准），超出部分丢弃；主题文件按需读取。
 - 接近上限时提醒 Claude 精简；带 YAML frontmatter 的文件由 Claude Code 记录 modified 时间戳。
 - 纯本机、不跨机同步；不受 cleanupPeriodDays 清理；`/memory` 查看编辑；
-  开关 `autoMemoryEnabled`（settings.json）或环境变量 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`。
+  **默认开启**，由 Claude 自行判断该记什么（user / feedback / project / reference 四类）。关闭：`autoMemoryEnabled: false`
+  （settings.json，写在该项目自己的设置里即只影响该项目）或环境变量 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`；
+  `/memory` 里切换开关写入的是用户级设置。改道：`autoMemoryDirectory`（任意设置层级；路径须绝对或以 `~/` 开头；
+  仓库内的设置文件受工作区信任规则约束）。
 - 主对话记忆不进子代理（fork 除外）；子代理可有独立 memory 目录。
+
+**Skills 调用参数**（`/skill-name 参数`）：没有内置的标志位解析，参数只是交给模型的文本，含义由 SKILL.md 约定。
+SKILL.md 里可用 `$ARGUMENTS`（全部参数）、`$N`（按位置）、frontmatter `arguments` 声明的命名参数；没写占位符时
+参数以 `ARGUMENTS: <值>` 追加在内容后。ZCode 实测（2026-12-06）：不替换占位符、不追加参数，参数只在用户消息里，
+`argument-hint` 字段不影响加载。frontmatter 的 `argument-hint` 提供斜杠菜单的补全提示（值里含 `|` 或
+多个 `[]` 时要加引号，否则不是合法 YAML）。
+文档：https://code.claude.com/docs/en/skills
 
 文档：https://code.claude.com/docs/zh-CN/memory
 
@@ -143,3 +154,8 @@
 3. Antigravity 无自动记忆层；ZCode / Trae 记忆默认关闭且（ZCode）不可查看 →
    桥接块对这三家是记忆盲区的唯一补位。
 4. 注入预算敏感（Codex 32KiB 累计 / Antigravity 20k token always-on）→ 桥接块务必精简。
+5. 项目记忆正文不自动注入、靠索引路由 → `MEMORY.md` 必须是「何时读 + 关键词 → 文件」的路由索引，
+   不是内容概述；索引预算参考 Claude Code 自动记忆的 200 行 / 25KB，超出按领域分节或分片。
+   不引入向量库 / 嵌入模型；规模上来后再用 SQLite FTS5（rusqlite bundled 构建已启用）补全文检索。
+6. 只装 skill 不接入项目等于没装：skill 按需加载，不改默认行为；Claude Code 的 Auto Memory 默认开启，必须由
+   init 关闭（`autoMemoryEnabled: false`，项目级）或改道（`autoMemoryDirectory`），并先搬存量。
