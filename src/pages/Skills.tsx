@@ -3,6 +3,7 @@ import {
   getAppStatus,
   marketInstall,
   marketRefresh,
+  nativeSkillsOverview,
   relinkSkill,
   revealPath,
   runSkillsMigration,
@@ -10,13 +11,12 @@ import {
   skillDelete,
   skillExportZip,
   skillsOverview,
-  zcodePluginSkills,
   type AppStatus,
   type LinkStatus,
   type MarketCatalog,
   type MarketSkill,
-  type PluginSkillItem,
   type MigrateReport,
+  type NativeSkillGroup,
   type SkillOverviewItem,
 } from '../api';
 import { agentChipClass } from '../agents';
@@ -37,6 +37,12 @@ const STATUS_CHIP: Record<LinkStatus, string> = {
   diverged: 'warn',
   broken: 'err',
   missing: 'off',
+};
+
+/** 分组默认展开态：内置 / 共享默认展开，agent 分组默认收起 */
+const SECTION_DEFAULT_EXPANDED: Record<string, boolean> = {
+  builtin: true,
+  shared: true,
 };
 
 function StatusChip({
@@ -63,6 +69,160 @@ function StatusChip({
     >
       {label}
     </span>
+  );
+}
+
+/** 可折叠分组标题（展开态由父级 expandOverride 控制，刷新不丢） */
+function SectionHeader({
+  id,
+  title,
+  count,
+  hint,
+  expanded,
+  onToggle,
+  accentAgent,
+  extra,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  hint?: string;
+  expanded: boolean;
+  onToggle: (id: string) => void;
+  /** agent id：标题旁挂身份色 chip */
+  accentAgent?: string;
+  extra?: React.ReactNode;
+}) {
+  return (
+    <div
+      className="flex items-center"
+      style={{ gap: 8, marginBottom: 8, cursor: 'pointer', userSelect: 'none' }}
+      onClick={() => onToggle(id)}
+    >
+      <span style={{ fontSize: 10, color: 'var(--color-text-3)', width: 10, flex: 'none' }}>
+        {expanded ? '▾' : '▸'}
+      </span>
+      <b style={{ fontSize: 13 }}>{title}</b>
+      <span className="chip off">{count}</span>
+      {accentAgent && <span className={`chip ${agentChipClass(accentAgent)}`}>{accentAgent}</span>}
+      {hint && (
+        <span style={{ fontSize: 10.5, color: 'var(--color-text-3)' }} title={hint}>
+          {hint}
+        </span>
+      )}
+      <span style={{ flex: 1 }} />
+      {extra}
+    </div>
+  );
+}
+
+/** 中央仓库 skill 卡片（内置 / 共享两组共用） */
+function SkillCard({
+  item,
+  onToggleEnabled,
+  onFix,
+  onExport,
+  onDelete,
+}: {
+  item: SkillOverviewItem;
+  onToggleEnabled: (name: string, enabled: boolean) => void;
+  onFix: (name: string, agent: string) => void;
+  onExport: (name: string) => void;
+  onDelete: (item: SkillOverviewItem) => void;
+}) {
+  return (
+    <div className="item-card sm">
+      <div className="card-top">
+        <span
+          className={`sw${item.enabled ? ' on' : ''}`}
+          title={
+            item.enabled
+              ? '已启用（点击禁用；同步 WB 自动调用 = 开）'
+              : '已禁用（点击启用；同步 WB 自动调用 = 关）'
+          }
+          onClick={() => onToggleEnabled(item.name, !item.enabled)}
+        />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="nm" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {item.name}
+          </div>
+        </div>
+        {item.builtin && (
+          <span className="chip ok" style={{ flex: 'none' }} title="AgentHub 内置（重装自动恢复）">
+            内置
+          </span>
+        )}
+        {item.source && (
+          <span className="chip off" style={{ flex: 'none' }}>
+            {item.source}
+            {item.source_ref ? ` · ${item.source_ref}` : ''}
+          </span>
+        )}
+      </div>
+      <div
+        className="ds desc-clamp"
+        style={{ flex: 1, minHeight: 0 }}
+        title={item.description ?? undefined}
+      >
+        {item.description ?? '—'}
+      </div>
+      <div className="card-actions">
+        {item.agents.map((st) => {
+          return st.whole_link ? (
+            <span
+              key={st.agent}
+              className={`chip ${agentChipClass(st.agent)}`}
+              title={`${st.display_name} 处于整目录链模式，随中央仓库生效`}
+            >
+              {st.display_name} ✓ 整链
+            </span>
+          ) : (
+            <StatusChip
+              key={st.agent}
+              label={`${st.display_name} ${STATUS_LABEL[st.status]}`}
+              status={st.status}
+              agent={st.agent}
+              title={
+                st.status === 'linked'
+                  ? '软链已建：agent 内可见、可调用'
+                  : '点击重建链接（指向中央仓库）'
+              }
+              onClick={st.status === 'linked' ? undefined : () => onFix(item.name, st.agent)}
+            />
+          );
+        })}
+        {item.agents.some((st) => st.agent === 'workbuddy') && (
+          <span
+            className={`chip ${item.wb_auto === null ? 'off' : item.wb_auto ? 'ok' : 'warn'}`}
+            title={
+              item.wb_auto === null
+                ? 'WB 尚未收录该技能（在 WB 打开一次技能面板后即可同步开关）'
+                : item.wb_auto
+                  ? 'WB 允许模型自动调用'
+                  : 'WB 已禁止模型自动调用（WB 内仍可手动使用）'
+            }
+          >
+            WB 自动 {item.wb_auto === null ? '?' : item.wb_auto ? '✓' : '关'}
+          </span>
+        )}
+        <span
+          className="chip off"
+          style={{ cursor: 'pointer' }}
+          title="打包为 zip（含子目录），分发给未使用 AgentHub 的用户"
+          onClick={() => onExport(item.name)}
+        >
+          ⇩ 导出
+        </span>
+        <span
+          className="chip err"
+          style={{ cursor: 'pointer' }}
+          title={item.builtin ? '删除后下次启动 AgentHub 会自动恢复内置 skill' : undefined}
+          onClick={() => onDelete(item)}
+        >
+          删除
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -197,7 +357,7 @@ function MarketGrid({
   );
 }
 
-/** M2+M7 Skills 岛 —— 已安装列表 / 未安装市场 / 全部，三视图切换 */
+/** M2+M7 Skills 岛 —— 已安装（内置 / 共享 / agent 内置分组）/ 未安装市场 / 全部 */
 export function SkillsPage() {
   const [items, setItems] = useState<SkillOverviewItem[] | null>(null);
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -211,7 +371,9 @@ export function SkillsPage() {
   const [installing, setInstalling] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<SkillOverviewItem | null>(null);
-  const [pluginSkills, setPluginSkills] = useState<PluginSkillItem[]>([]);
+  const [native, setNative] = useState<NativeSkillGroup[] | null>(null);
+  /** 分组展开态覆盖（undefined = 走默认：内置/共享展开，agent 分组收起） */
+  const [expandOverride, setExpandOverride] = useState<Record<string, boolean>>({});
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -219,8 +381,8 @@ export function SkillsPage() {
       const [list, st] = await Promise.all([skillsOverview(), getAppStatus()]);
       setItems(list);
       setStatus(st);
-      // 插件技能只读全貌（旧后端无此命令时静默降级）
-      void zcodePluginSkills().then(setPluginSkills).catch(() => setPluginSkills([]));
+      // 各 agent 原生自带技能（旧后端无此命令时静默降级）
+      void nativeSkillsOverview().then(setNative).catch(() => setNative([]));
       return list;
     } catch (e) {
       setError(String(e));
@@ -310,15 +472,25 @@ export function SkillsPage() {
     }
   };
 
-  const filtered = (items ?? []).filter((s) =>
-    keyword ? s.name.toLowerCase().includes(keyword.toLowerCase()) : true,
-  );
+  const kw = keyword.toLowerCase();
+  const filtered = (items ?? []).filter((s) => (kw ? s.name.toLowerCase().includes(kw) : true));
+  const builtinItems = filtered.filter((s) => s.builtin);
+  const sharedItems = filtered.filter((s) => !s.builtin);
+  // agent 原生分组：按关键词过滤技能，过滤后为空的组隐藏
+  const nativeGroups = (native ?? [])
+    .map((g) => ({
+      ...g,
+      skills: kw ? g.skills.filter((s) => s.name.toLowerCase().includes(kw)) : g.skills,
+    }))
+    .filter((g) => g.skills.length > 0);
+  const nativeTotal = (native ?? []).reduce((n, g) => n + g.skills.length, 0);
+
   const marketMissing = (market?.skills ?? []).filter(
     (s) =>
       !s.installed &&
-      (!keyword ||
-        s.name.toLowerCase().includes(keyword.toLowerCase()) ||
-        s.description.toLowerCase().includes(keyword.toLowerCase())),
+      (!kw ||
+        s.name.toLowerCase().includes(kw) ||
+        s.description.toLowerCase().includes(kw)),
   );
   const sourceCounts = new Map<string, { name: string; total: number; missing: number }>();
   for (const s of market?.skills ?? []) {
@@ -362,6 +534,10 @@ export function SkillsPage() {
   const pendingCount = (items ?? []).filter((s) =>
     s.agents.some((st) => !st.whole_link && st.status !== 'linked'),
   ).length;
+
+  const isExpanded = (id: string) => expandOverride[id] ?? SECTION_DEFAULT_EXPANDED[id] === true;
+  const toggleSection = (id: string) =>
+    setExpandOverride((o) => ({ ...o, [id]: !(o[id] ?? SECTION_DEFAULT_EXPANDED[id] === true) }));
 
   return (
     <div>
@@ -446,6 +622,14 @@ export function SkillsPage() {
         {pendingCount > 0 && (
           <span className="chip warn">{pendingCount} 项待分发</span>
         )}
+        {nativeTotal > 0 && (
+          <span
+            className="chip off"
+            title="各 agent 原生体系自带技能（不经中央仓库分发）"
+          >
+            agent 内置 {nativeTotal}
+          </span>
+        )}
         <button
           className="btn gh"
           onClick={() => {
@@ -505,11 +689,11 @@ export function SkillsPage() {
         </div>
       )}
 
-      {/* 已安装列表（已安装 / 全部 视图） */}
+      {/* 已安装：内置 / 共享 两组（已安装 / 全部 视图） */}
       {view !== 'missing' &&
         (items === null ? (
           <div className="card" style={{ color: 'var(--color-text-3)' }}>加载中…</div>
-        ) : filtered.length === 0 ? (
+        ) : builtinItems.length === 0 && sharedItems.length === 0 ? (
           <div
             className="card flex flex-col items-center"
             style={{ minHeight: 200, justifyContent: 'center', gap: 8, color: 'var(--color-text-3)' }}
@@ -518,141 +702,101 @@ export function SkillsPage() {
             <div style={{ fontSize: 12 }}>切到「未安装」从市场安装，或用「一键迁移」从双端导入</div>
           </div>
         ) : (
-        <div className="item-grid">
-          {filtered.map((item) => (
-            <div className="item-card sm" key={item.name}>
-              <div className="card-top">
-                <span
-                  className={`sw${item.enabled ? ' on' : ''}`}
-                  title={
-                    item.enabled
-                      ? '已启用（点击禁用；同步 WB 自动调用 = 开）'
-                      : '已禁用（点击启用；同步 WB 自动调用 = 关）'
-                  }
-                  onClick={() => toggleEnabled(item.name, !item.enabled)}
+          <>
+            {builtinItems.length > 0 && (
+              <div style={{ marginBottom: sharedItems.length > 0 ? 16 : 0 }}>
+                <SectionHeader
+                  id="builtin"
+                  title="内置 Skill"
+                  count={builtinItems.length}
+                  hint="AgentHub 自带 · 重装自动恢复 · 随中央仓库分发"
+                  expanded={isExpanded('builtin')}
+                  onToggle={toggleSection}
                 />
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="nm" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {item.name}
+                {isExpanded('builtin') && (
+                  <div className="item-grid">
+                    {builtinItems.map((item) => (
+                      <SkillCard
+                        key={item.name}
+                        item={item}
+                        onToggleEnabled={toggleEnabled}
+                        onFix={fixOne}
+                        onExport={(n) => void exportZip(n)}
+                        onDelete={setDeleting}
+                      />
+                    ))}
                   </div>
-                </div>
-                {item.source && (
-                  <span className="chip off" style={{ flex: 'none' }}>
-                    {item.source}
-                    {item.source_ref ? ` · ${item.source_ref}` : ''}
-                  </span>
                 )}
               </div>
-              <div
-                className="ds desc-clamp"
-                style={{ flex: 1, minHeight: 0 }}
-                title={item.description ?? undefined}
-              >
-                {item.description ?? '—'}
-              </div>
-              <div className="card-actions">
-                {item.agents.map((st) => {
-                  return st.whole_link ? (
-                    <span
-                      key={st.agent}
-                      className={`chip ${agentChipClass(st.agent)}`}
-                      title={`${st.display_name} 处于整目录链模式，随中央仓库生效`}
-                    >
-                      {st.display_name} ✓ 整链
-                    </span>
-                  ) : (
-                    <StatusChip
-                      key={st.agent}
-                      label={`${st.display_name} ${STATUS_LABEL[st.status]}`}
-                      status={st.status}
-                      agent={st.agent}
-                      title={
-                        st.status === 'linked'
-                          ? '软链已建：agent 内可见、可调用'
-                          : '点击重建链接（指向中央仓库）'
-                      }
-                      onClick={st.status === 'linked' ? undefined : () => fixOne(item.name, st.agent)}
-                    />
-                  );
-                })}
-                {item.agents.some((st) => st.agent === 'workbuddy') && (
-                  <span
-                    className={`chip ${item.wb_auto === null ? 'off' : item.wb_auto ? 'ok' : 'warn'}`}
-                    title={
-                      item.wb_auto === null
-                        ? 'WB 尚未收录该技能（在 WB 打开一次技能面板后即可同步开关）'
-                        : item.wb_auto
-                          ? 'WB 允许模型自动调用'
-                          : 'WB 已禁止模型自动调用（WB 内仍可手动使用）'
-                    }
-                  >
-                    WB 自动 {item.wb_auto === null ? '?' : item.wb_auto ? '✓' : '关'}
-                  </span>
+            )}
+            {sharedItems.length > 0 && (
+              <div>
+                <SectionHeader
+                  id="shared"
+                  title="共享 Skill"
+                  count={sharedItems.length}
+                  hint="中央仓库一份 · 软链分发到已启用插件端"
+                  expanded={isExpanded('shared')}
+                  onToggle={toggleSection}
+                />
+                {isExpanded('shared') && (
+                  <div className="item-grid">
+                    {sharedItems.map((item) => (
+                      <SkillCard
+                        key={item.name}
+                        item={item}
+                        onToggleEnabled={toggleEnabled}
+                        onFix={fixOne}
+                        onExport={(n) => void exportZip(n)}
+                        onDelete={setDeleting}
+                      />
+                    ))}
+                  </div>
                 )}
-                <span
-                  className="chip off"
-                  style={{ cursor: 'pointer' }}
-                  title="打包为 zip（含子目录），分发给未使用 AgentHub 的用户"
-                  onClick={() => void exportZip(item.name)}
-                >
-                  ⇩ 导出
-                </span>
-                <span className="chip err" style={{ cursor: 'pointer' }} onClick={() => setDeleting(item)}>
-                  删除
-                </span>
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </>
         ))}
 
-      {/* ZCode 插件技能（只读全貌：插件体系不经中央仓库分发） */}
-      {view !== 'missing' && pluginSkills.length > 0 && (
-        <div style={{ marginTop: 16 }}>
-          <div className="flex items-center" style={{ gap: 8, marginBottom: 8 }}>
-            <b style={{ fontSize: 13 }}>ZCode 插件技能（只读）</b>
-            <span
-              className="chip off"
-              title="插件技能由 ZCode 插件运行时加载与启停，不经 AgentHub 中央仓库分发"
-            >
-              不参与分发
-            </span>
-            <span style={{ flex: 1 }} />
-          </div>
-          <div className="list">
-            {pluginSkills
-              .filter(
-                (p) => !keyword || p.name.toLowerCase().includes(keyword.toLowerCase()),
-              )
-              .map((p) => (
-                <div className="li" key={p.name}>
-                  <div className="ic" style={{ fontSize: 12 }}>⌗</div>
-                  <div className="grow" style={{ minWidth: 0 }}>
-                    <div className="nm" style={{ fontSize: 12 }}>
-                      {p.name}
-                      <span className="chip off" style={{ marginLeft: 6 }}>
-                        {p.plugin} v{p.plugin_version}
-                      </span>
-                      <span
-                        className={`chip ${p.plugin_enabled ? 'ok' : 'warn'}`}
-                        style={{ marginLeft: 6 }}
-                      >
-                        {p.plugin_enabled ? '插件已启用' : '插件已停用'}
-                      </span>
-                    </div>
-                    <div className="ds" title={p.description ?? undefined}>
-                      {p.description ?? '—'}
+      {/* 各 agent 原生体系自带 skill（只读，每组独立折叠，默认收起） */}
+      {view !== 'missing' &&
+        nativeGroups.map((g) => (
+          <div key={g.agent} style={{ marginTop: 16 }}>
+            <SectionHeader
+              id={`native:${g.agent}`}
+              title={`${g.display_name} 内置 Skill`}
+              count={g.skills.length}
+              accentAgent={g.agent}
+              hint="原生体系自带 · 只读 · 不经中央仓库分发"
+              expanded={isExpanded(`native:${g.agent}`)}
+              onToggle={toggleSection}
+            />
+            {isExpanded(`native:${g.agent}`) && (
+              <div className="list">
+                {g.skills.map((s) => (
+                  <div className="li" key={s.name}>
+                    <div className="ic" style={{ fontSize: 12 }}>⌗</div>
+                    <div className="grow" style={{ minWidth: 0 }}>
+                      <div className="nm" style={{ fontSize: 12 }}>
+                        {s.name}
+                        <span className="chip off" style={{ marginLeft: 6 }} title={s.origin}>
+                          {s.origin}
+                        </span>
+                      </div>
+                      <div className="ds" title={s.description ?? undefined}>
+                        {s.description ?? '—'}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
+            <div style={{ fontSize: 10.5, color: 'var(--color-text-3)', marginTop: 4 }}>
+              · 来自 {g.display_name} 自身的技能体系（本机目录 / 插件缓存）；增删与启停请在
+              {' '}{g.display_name} 内进行，AgentHub 仅展示全貌
+            </div>
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--color-text-3)', marginTop: 6 }}>
-            · 来自 ~/.zcode/cli/plugins/（installed_plugins.json + 各插件 manifest）；增删与启停请在
-            ZCode 插件管理中进行，AgentHub 仅展示全貌
-          </div>
-        </div>
-      )}
+        ))}
 
       {/* Skill 市场（未安装 / 全部 视图） */}
       {view !== 'installed' && (

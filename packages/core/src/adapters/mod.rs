@@ -53,6 +53,16 @@ pub struct MemoryTarget {
     pub readonly_default: bool,
 }
 
+/// agent 原生体系 skill（不经中央仓库分发，Skills 岛「agent 内置」分组只读展示）
+#[derive(Debug, Clone, Serialize)]
+pub struct NativeSkillInfo {
+    /// 运行时技能名（如插件自带技能为 plugin:目录名）
+    pub name: String,
+    pub description: Option<String>,
+    /// 来源短标签（如「本机 skills 目录」「插件 workbuddy-pptx v1.0」）
+    pub origin: String,
+}
+
 // ─── skills 域共享助手 ───
 
 /// 单 skill 目录在单端的状态：linked / diverged（实目录）/ broken（断链）/ missing
@@ -177,6 +187,11 @@ pub trait AgentAdapter: Sync + Send {
     /// 该端是否处于「整目录链」且指向中央仓库（此时单 skill 无需单独处理）
     fn whole_link_active(&self, _central: &Path) -> bool {
         false
+    }
+    /// 该端原生体系自带的 skill（本机实目录 / 插件自带等，不经中央仓库分发）。
+    /// 默认无 —— 有原生 skill 体系的端（如 WB 插件体系、ZCode 插件体系）自行实现。
+    fn native_skills(&self) -> Vec<NativeSkillInfo> {
+        Vec::new()
     }
 
     // ── MCP 域（caps.mcp = true 时实现） ──

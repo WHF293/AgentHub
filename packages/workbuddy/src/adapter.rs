@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use agenthub_core::adapters::{
-    MemoryTarget,
+    MemoryTarget, NativeSkillInfo,
     agent_home, eq_path, link_status_for, AgentAdapter, AgentCaps, McpConfig, McpEntry, McpLive,
     SkillsLink,
 };
@@ -24,6 +24,11 @@ pub fn dir() -> PathBuf {
 }
 pub fn skills_dir() -> PathBuf {
     dir().join("skills")
+}
+/// WB 插件体系：installed_plugins.json（v2：plugins 以 "name@marketplace" 为键，
+/// 值为 scope 条目数组含 installPath/version）× 各插件缓存目录内 skills/
+pub fn installed_plugins_json() -> PathBuf {
+    dir().join("plugins").join("installed_plugins.json")
 }
 pub fn mcp_json() -> PathBuf {
     dir().join("mcp.json")
@@ -189,6 +194,79 @@ impl AgentAdapter for WorkBuddyAdapter {
     }
     fn skills_link(&self) -> SkillsLink {
         SkillsLink::PerSkill
+    }
+
+    /// WB 原生体系自带技能（只读全貌，两部分）：
+    /// ① skills 目录下的实目录（非指向中央仓库的软链，如用户在 WB 内手装的技能）
+    /// ② 插件体系：plugins/installed_plugins.json（v2 "name@marketplace"）×
+    ///    各插件缓存目录 manifest 声明的 skills/（workbuddy-builtin 等市场）
+    fn native_skills(&self) -> Vec<NativeSkillInfo> {
+        let mut out: Vec<NativeSkillInfo> = Vec::new();
+        // ① 本机实目录 skill
+        if let Ok(entries) = std::fs::read_dir(skills_dir()) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let name = e.file_name().to_string_lossy().to_string();
+                if name.starts_with('.') || fsutil::is_link(&p) || !p.is_dir() {
+                    continue;
+                }
+                let skill_md = p.join("SKILL.md");
+                if !skill_md.is_file() {
+                    continue;
+                }
+                let description = fsutil::parse_skill_md(&skill_md).1;
+                out.push(NativeSkillInfo { name, description, origin: "本机 skills 目录".into() });
+            }
+        }
+        // ② 插件体系自带技能（同一插件多 scope/多版本取首个条目）
+        let Some(bytes) = fsutil::read_opt(&installed_plugins_json()) else {
+            return out;
+        };
+        let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            return out;
+        };
+        let Some(plugins) = v.get("plugins").and_then(|x| x.as_object()) else {
+            return out;
+        };
+        for (key, entries) in plugins {
+            let Some((name, marketplace)) = key.rsplit_once('@') else { continue };
+            let Some(entry) = entries.as_array().and_then(|a| a.first()) else { continue };
+            let version = entry.get("version").and_then(|x| x.as_str()).unwrap_or("");
+            let Some(install) = entry.get("installPath").and_then(|x| x.as_str()) else { continue };
+            let install_path = std::path::PathBuf::from(install);
+            // manifest 里的 skills 相对路径（缺省 ./skills）
+            let skills_rel = fsutil::read_opt(&install_path.join(".claude-plugin").join("plugin.json"))
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                .and_then(|m| {
+                    m.get("skills")
+                        .and_then(|s| s.as_str())
+                        .map(|s| s.trim_start_matches("./").to_string())
+                })
+                .unwrap_or_else(|| "skills".into());
+            let Ok(dirs) = std::fs::read_dir(install_path.join(&skills_rel)) else { continue };
+            for d in dirs.flatten() {
+                if !d.path().is_dir() {
+                    continue;
+                }
+                let skill_md = d.path().join("SKILL.md");
+                if !skill_md.is_file() {
+                    continue;
+                }
+                let dir_name = d.file_name().to_string_lossy().to_string();
+                let description = fsutil::parse_skill_md(&skill_md).1;
+                out.push(NativeSkillInfo {
+                    name: format!("{name}:{dir_name}"),
+                    description,
+                    origin: if version.is_empty() {
+                        format!("插件 {name}（{marketplace}）")
+                    } else {
+                        format!("插件 {name}（{marketplace}）v{version}")
+                    },
+                });
+            }
+        }
+        out.sort_by(|a, b| a.origin.cmp(&b.origin).then(a.name.cmp(&b.name)));
+        out
     }
 
     /// WB 单 skill 建链：返回 "relinked" = 本次重建，"kept" = 本就指向中央仓库无需动作

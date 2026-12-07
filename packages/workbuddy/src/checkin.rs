@@ -167,6 +167,9 @@ pub struct WbCreds {
     pub token: String,
     pub domain: String,
     pub source: String,
+    /// token 本地过期时间（毫秒时间戳，WB 5.11+ 登录态自带 auth.expiresAt；
+    /// 老版本登录态无此字段时为 None，退回网络判定）
+    pub expires_at: Option<i64>,
 }
 
 /// 汇总各账号凭据：当前登录态优先（token 最新），槽位补齐其余账号
@@ -188,13 +191,30 @@ fn resolve_creds(store: &Store) -> Res<Vec<WbCreds>> {
         if uid.is_empty() || by_uid.contains_key(&uid) {
             return Ok(());
         }
-        let token = extract_token(&v, &secret)?;
+        // 单个凭据源解密失败只跳过该来源（如槽位残缺 / 密钥轮换后的旧快照），
+        // 不让一个坏槽位炸掉整个签到流程（含当前账号）
+        let token = match extract_token(&v, &secret) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = store.with(|conn| {
+                    store::log_op(
+                        conn,
+                        "wb.checkin.skip_cred",
+                        &uid,
+                        serde_json::json!({ "source": source, "error": e }),
+                    );
+                    Ok(())
+                });
+                return Ok(());
+            }
+        };
         let domain = v
             .pointer("/auth/domain")
             .and_then(|x| x.as_str())
             .filter(|s| !s.is_empty())
             .unwrap_or(FALLBACK_DOMAIN)
             .to_string();
+        let expires_at = v.pointer("/auth/expiresAt").and_then(|x| x.as_i64());
         by_uid.insert(
             uid.clone(),
             WbCreds {
@@ -202,6 +222,7 @@ fn resolve_creds(store: &Store) -> Res<Vec<WbCreds>> {
                 token,
                 domain,
                 source: source.to_string(),
+                expires_at,
             },
         );
         Ok(())
@@ -237,7 +258,61 @@ fn resolve_creds(store: &Store) -> Res<Vec<WbCreds>> {
     Ok(by_uid.into_values().collect())
 }
 
+// ─── token 本地过期判定（WB token 有效期 28 天，槽位快照无人刷新必然到期） ───
+
+/// 本地已过期返回可操作提示（None = 未过期或登录态无 expiresAt，走网络判定）
+fn expired_hint(c: &WbCreds) -> Option<String> {
+    let exp = c.expires_at?;
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    if exp > now_ms {
+        return None;
+    }
+    let date = chrono::TimeZone::timestamp_millis_opt(&chrono::Local, exp)
+        .single()
+        .map(|t| t.format("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_default();
+    Some(format!(
+        "该账号 token 已于 {date} 过期（WB token 有效期 28 天，槽位快照无人刷新），\
+         请在 WorkBuddy 中登录该账号后重新保存槽位"
+    ))
+}
+
 // ─── 签到接口 ───
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn creds(exp: Option<i64>) -> WbCreds {
+        WbCreds {
+            uid: "test-uid".into(),
+            token: "t".into(),
+            domain: FALLBACK_DOMAIN.into(),
+            source: "测试".into(),
+            expires_at: exp,
+        }
+    }
+
+    #[test]
+    fn expired_hint_none_when_missing() {
+        // 老版本登录态无 expiresAt：退回网络判定
+        assert!(expired_hint(&creds(None)).is_none());
+    }
+
+    #[test]
+    fn expired_hint_none_when_valid() {
+        let future = chrono::Utc::now().timestamp_millis() + 7 * 24 * 3600 * 1000;
+        assert!(expired_hint(&creds(Some(future))).is_none());
+    }
+
+    #[test]
+    fn expired_hint_some_when_expired() {
+        let past = chrono::Utc::now().timestamp_millis() - 1000;
+        let hint = expired_hint(&creds(Some(past))).expect("已过期应给出提示");
+        assert!(hint.contains("已于"));
+        assert!(hint.contains("重新保存槽位"));
+    }
+}
 
 fn post_checkin(creds: &WbCreds, path: &str) -> Result<serde_json::Value, String> {
     let url = format!("https://{}{}", creds.domain, path);
@@ -428,6 +503,18 @@ pub async fn wb_checkin_status() -> Result<Vec<WbCheckinStatus>, String> {
                     continue;
                 }
             }
+            // 本地已过期直接给可操作提示，不浪费网络请求
+            if let Some(msg) = expired_hint(&c) {
+                out.push(WbCheckinStatus {
+                    uid: c.uid,
+                    today_claimed: None,
+                    last_date: String::new(),
+                    last_credit: 0.0,
+                    source: c.source,
+                    error: Some(msg),
+                });
+                continue;
+            }
             match checkin_status_of(&c) {
                 Ok(Some(true)) => {
                     // 网络确认已领（可能用户在 WB 客户端里点的）——落本地记录
@@ -485,6 +572,16 @@ pub async fn wb_checkin_claim(input: WbCheckinInput) -> Result<WbCheckinResult, 
             .into_iter()
             .find(|c| c.uid == input.uid)
             .ok_or_else(|| format!("未找到 uid {} 的登录态", input.uid))?;
+        // 本地已过期：直接返回可操作提示，不发必然 401 的请求
+        if let Some(msg) = expired_hint(&creds) {
+            return Ok(WbCheckinResult {
+                uid: creds.uid,
+                ok: false,
+                status: "failed".into(),
+                credit: 0.0,
+                msg,
+            });
+        }
         let (claimed, credit, msg) = match checkin_claim_of(&creds) {
             Ok(r) => r,
             Err(e) => {
@@ -556,6 +653,17 @@ pub fn auto_checkin_all(store: &Store) -> Res<Vec<WbCheckinResult>> {
     let mut out = Vec::new();
     for c in creds_list {
         if local_record(store, &c.uid).map(|(d, _)| d == today).unwrap_or(false) {
+            continue;
+        }
+        // 本地已过期：跳过网络请求，结果里给可操作提示
+        if let Some(msg) = expired_hint(&c) {
+            out.push(WbCheckinResult {
+                uid: c.uid,
+                ok: false,
+                status: "failed".into(),
+                credit: 0.0,
+                msg,
+            });
             continue;
         }
         let r = match checkin_claim_of(&c) {

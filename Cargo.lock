@@ -49,6 +49,9 @@ version = "0.1.0"
 dependencies = [
  "agenthub-core",
  "agenthub-plugin-claude",
+ "agenthub-plugin-codex",
+ "agenthub-plugin-gemini",
+ "agenthub-plugin-trae",
  "agenthub-plugin-workbuddy",
  "agenthub-plugin-zcode",
  "chrono",
@@ -87,6 +90,30 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri",
+]
+
+[[package]]
+name = "agenthub-plugin-codex"
+version = "0.1.0"
+dependencies = [
+ "agenthub-core",
+ "serde_json",
+]
+
+[[package]]
+name = "agenthub-plugin-gemini"
+version = "0.1.0"
+dependencies = [
+ "agenthub-core",
+ "serde_json",
+]
+
+[[package]]
+name = "agenthub-plugin-trae"
+version = "0.1.0"
+dependencies = [
+ "agenthub-core",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,0 +1,13 @@
+[package]
+name = "agenthub-plugin-trae"
+version = "0.1.0"
+description = "AgentHub 插件：Trae 适配器与专属功能"
+edition = "2021"
+
+[lib]
+name = "agenthub_plugin_trae"
+path = "src/lib.rs"
+
+[dependencies]
+agenthub-core = { path = "../core" }
+serde_json = { workspace = true }

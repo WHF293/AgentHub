@@ -9,6 +9,9 @@
   --color-agent-wb: #2e9e74;
   --color-agent-zcode: #4aa3df;
   --color-agent-claude: #d97757;
+  --color-agent-codex: #10a37f;
+  --color-agent-trae: #e5484d;
+  --color-agent-gemini: #4285f4;
   /* 日历热力图 5 档（低 → 高）：蓝灰起步、绿色收顶 */
   --heat-0: #edf3f7;
   --heat-1: #d8eaf6;
@@ -35,6 +38,9 @@ body.dark {
   --color-agent-wb: #4cc79c;
   --color-agent-zcode: #5cb8e8;
   --color-agent-claude: #e88b6a;
+  --color-agent-codex: #33b393;
+  --color-agent-trae: #f06a70;
+  --color-agent-gemini: #6e9ef7;
   --heat-0: #232b30;
   --heat-1: #1d3542;
   --heat-2: #1e5140;
@@ -123,6 +129,21 @@ body {
 .chip.claude {
   background: color-mix(in srgb, var(--color-agent-claude) 14%, transparent);
   color: var(--color-agent-claude);
+}
+/* Codex CLI 身份 chip：跟随可配置的 --color-agent-codex（Plugin 岛可自定义） */
+.chip.codex {
+  background: color-mix(in srgb, var(--color-agent-codex) 14%, transparent);
+  color: var(--color-agent-codex);
+}
+/* Trae 身份 chip：跟随可配置的 --color-agent-trae（Plugin 岛可自定义） */
+.chip.trae {
+  background: color-mix(in srgb, var(--color-agent-trae) 14%, transparent);
+  color: var(--color-agent-trae);
+}
+/* Gemini CLI 身份 chip：跟随可配置的 --color-agent-gemini（Plugin 岛可自定义） */
+.chip.gemini {
+  background: color-mix(in srgb, var(--color-agent-gemini) 14%, transparent);
+  color: var(--color-agent-gemini);
 }
 .btn {
   display: inline-flex;

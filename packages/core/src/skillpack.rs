@@ -35,6 +35,11 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
+/// 内置 skill 名单（Skills 岛「内置 / 共享」分组判定用，编译期已知）
+pub fn builtin_skill_names() -> Vec<&'static str> {
+    BUILTIN_FILES.iter().map(|(name, _)| *name).collect()
+}
+
 /// 启动时同步内置 skill：中央仓库缺失（或 SKILL.md 不存在）才落盘，已存在不覆盖
 /// （用户本地更新优先）。返回本次新装的 skill 名。
 pub fn sync_builtin_skills() -> Res<Vec<String>> {    let central = store::central_skills_dir();

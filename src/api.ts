@@ -75,6 +75,8 @@ export interface SkillOverviewItem {
   source: string;
   source_ref: string | null;
   enabled: boolean;
+  /** AgentHub 内置 skill（编译期内置清单） */
+  builtin: boolean;
   /** 各启用插件端的状态（注册表顺序） */
   agents: SkillAgentState[];
   /** WB 端「允许模型自动调用」实测（null = WB 存储未收录；WB 专属特性） */
@@ -110,16 +112,22 @@ export const skillDelete = (name: string) => invoke<void>('skill_delete', { name
 /** 导出 skill 为 zip（含全部子目录），返回 zip 完整路径（~/.agenthub/exports/） */
 export const skillExportZip = (name: string) => invoke<string>('skill_export_zip', { name });
 
-export interface PluginSkillItem {
-  /** 运行时技能名（plugin:目录名，如 github:commit） */
+/** agent 原生体系自带 skill（不经中央仓库分发，只读展示） */
+export interface NativeSkillItem {
   name: string;
-  plugin: string;
-  plugin_version: string;
   description: string | null;
-  plugin_enabled: boolean;
+  /** 来源短标签（如「本机 skills 目录」「插件 workbuddy-pptx（workbuddy-builtin）v1.0」） */
+  origin: string;
 }
 
-export const zcodePluginSkills = () => invoke<PluginSkillItem[]>('zcode_plugin_skills');
+export interface NativeSkillGroup {
+  agent: string;
+  display_name: string;
+  skills: NativeSkillItem[];
+}
+
+/** 各 agent 原生自带技能分组（仅返回非空组） */
+export const nativeSkillsOverview = () => invoke<NativeSkillGroup[]>('native_skills_overview');
 
 export const recentOpLog = (limit = 20) => invoke<OpLogRow[]>('recent_op_log', { limit });
 

@@ -1,4 +1,4 @@
-//! skills —— ZCode 插件自带技能展示（原 core/commands.rs 对应段平移）。
+//! skills —— ZCode 插件自带技能扫描（AgentAdapter::native_skills 数据源）。
 //!
 //! 插件体系不经中央仓库分发，AgentHub 仅列出全貌（只读）：
 //! installed_plugins.json（含 installPath/version）× cli/config.json plugins.enabledPlugins。
@@ -48,17 +48,17 @@ fn fm_get(fm: &str, key: &str) -> Option<String> {
     acc.filter(|s| !s.is_empty())
 }
 
-/// ZCode 插件自带技能（只读展示）
-#[tauri::command]
-pub async fn zcode_plugin_skills() -> Result<Vec<PluginSkillItem>, String> {
+/// ZCode 插件自带技能（只读扫描；adapter::native_skills 与 Skills 岛共用）
+pub fn scan_plugin_skills() -> Vec<PluginSkillItem> {
     let mut out: Vec<PluginSkillItem> = Vec::new();
     let Some(bytes) = fsutil::read_opt(&zcode::installed_plugins_json()) else {
-        return Ok(out);
+        return out;
     };
-    let v: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|e| format!("installed_plugins.json 解析失败: {e}"))?;
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return out;
+    };
     let Some(plugins) = v.get("plugins").and_then(|x| x.as_array()) else {
-        return Ok(out);
+        return out;
     };
     // 插件启用状态来自 cli/config.json plugins.enabledPlugins
     let enabled_map: HashMap<String, bool> = fsutil::read_opt(&zcode::cli_config())
@@ -119,5 +119,5 @@ pub async fn zcode_plugin_skills() -> Result<Vec<PluginSkillItem>, String> {
         }
     }
     out.sort_by(|a, b| a.plugin.cmp(&b.plugin).then(a.name.cmp(&b.name)));
-    Ok(out)
+    out
 }

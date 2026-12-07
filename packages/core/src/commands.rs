@@ -113,6 +113,8 @@ pub struct SkillOverviewItem {
     pub source: String,
     pub source_ref: Option<String>,
     pub enabled: bool,
+    /// 是否 AgentHub 内置 skill（编译期内置清单；Skills 岛分组展示用）
+    pub builtin: bool,
     /// 各启用插件端的状态（数组顺序 = 注册表顺序）
     pub agents: Vec<SkillAgentState>,
     /// WB 端「允许模型自动调用」实测（None = WB 存储未收录；WB 专属特性）
@@ -182,11 +184,38 @@ pub async fn skills_overview(store_state: State<'_, Store>) -> Result<Vec<SkillO
             enabled: *enabled_map.get(&info.name).unwrap_or(&true),
             source: source_map.get(&info.name).cloned().unwrap_or_default(),
             source_ref: srcref_map.get(&info.name).cloned().flatten(),
+            builtin: crate::skillpack::builtin_skill_names().contains(&info.name.as_str()),
             agents: agent_states,
             wb_auto: auto_map.get(&info.name).copied(),
         });
     }
     Ok(items)
+}
+
+/// 各 agent 原生体系自带 skill（「agent 内置」分组只读展示；仅返回非空组）
+#[derive(Serialize)]
+pub struct NativeSkillGroup {
+    pub agent: String,
+    pub display_name: String,
+    pub skills: Vec<adapters::NativeSkillInfo>,
+}
+
+#[tauri::command]
+pub async fn native_skills_overview(
+    store_state: State<'_, Store>,
+) -> Result<Vec<NativeSkillGroup>, String> {
+    let mut groups = Vec::new();
+    for a in plugins::active_adapters(&store_state)? {
+        let skills = a.native_skills();
+        if !skills.is_empty() {
+            groups.push(NativeSkillGroup {
+                agent: a.id().to_string(),
+                display_name: a.display_name().to_string(),
+                skills,
+            });
+        }
+    }
+    Ok(groups)
 }
 
 /// 单 skill 在单端重建链接（断链修复 / 分发）；端必须为已启用插件

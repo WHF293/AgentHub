@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use agenthub_core::adapters::{
-    MemoryTarget,
+    MemoryTarget, NativeSkillInfo,
     agent_home, eq_path, link_status_for, AgentAdapter, AgentCaps, McpConfig, McpEntry, McpLive,
     SkillsLink,
 };
@@ -79,6 +79,18 @@ impl AgentAdapter for ZcodeAdapter {
     }
     fn skills_link(&self) -> SkillsLink {
         SkillsLink::WholeDir
+    }
+
+    /// ZCode 原生体系自带技能 = 插件体系（installed_plugins.json × manifest skills，只读）
+    fn native_skills(&self) -> Vec<NativeSkillInfo> {
+        crate::skills::scan_plugin_skills()
+            .into_iter()
+            .map(|p| NativeSkillInfo {
+                name: p.name,
+                description: p.description,
+                origin: format!("插件 {} v{}", p.plugin, p.plugin_version),
+            })
+            .collect()
     }
 
     /// WholeDir 端：单 skill 分发 = 整目录链确保（中央仓库变动天然生效）

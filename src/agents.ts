@@ -44,6 +44,34 @@ export const AGENTS: Record<string, AgentMeta> = {
     defaultColor: '#D97757',
     chipClass: 'claude',
   },
+  // Codex CLI 插件（packages/codex）：skills 整目录链 + AGENTS.md 记忆；MCP(TOML)/用量待接
+  codex: {
+    id: 'codex',
+    name: 'Codex CLI',
+    accentVar: 'var(--color-agent-codex)',
+    colorVar: '--color-agent-codex',
+    defaultColor: '#10A37F',
+    chipClass: 'codex',
+  },
+  // Trae 插件（packages/trae）：skills 逐项链 + %APPDATA%\Trae\User\mcp.json；用量待接
+  trae: {
+    id: 'trae',
+    name: 'Trae',
+    accentVar: 'var(--color-agent-trae)',
+    colorVar: '--color-agent-trae',
+    defaultColor: '#E5484D',
+    chipClass: 'trae',
+  },
+  // Gemini CLI 插件（packages/gemini）：skills 整目录链（experimental.skills 自动开）+
+  // settings.json mcpServers + GEMINI.md 记忆
+  gemini: {
+    id: 'gemini',
+    name: 'Gemini CLI',
+    accentVar: 'var(--color-agent-gemini)',
+    colorVar: '--color-agent-gemini',
+    defaultColor: '#4285F4',
+    chipClass: 'gemini',
+  },
 };
 
 /** 按 id 取元信息；未注册的 agent（未来社区适配器）回落中性展示 */

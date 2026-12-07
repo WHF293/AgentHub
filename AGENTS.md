@@ -5,8 +5,8 @@
 ## 项目概述
 
 **AgentHub**（v0.7.5）— AI Agent 统一管理工具（Tauri 2 Windows 桌面应用）：**monorepo 插件化
-架构**（Cargo workspace：packages/core 共享内核 + packages/{workbuddy,zcode,claude} 插件包 +
-src-tauri 壳；社区可按 AgentAdapter 接口新增 packages/<id> 插件包），提供
+架构**（Cargo workspace：packages/core 共享内核 + packages/{workbuddy,zcode,claude,codex,trae,gemini}
+插件包 + src-tauri 壳；社区可按 AgentAdapter 接口新增 packages/<id> 插件包），提供
 Skills / MCP / 第三方模型 / 多账号 / Memory / 用量分析一站式管理台，替代已卸载的 cc-switch。
 中央仓库一份配置、分发到各已启用插件端。
 
@@ -102,6 +102,13 @@ packages/zcode/         agenthub-plugin-zcode：adapter.rs（整目录链 + cli 
 packages/claude/        agenthub-plugin-claude：adapter.rs（整目录链 + claude.json mcpServers
                         在场即启用）+ usage_claude（projects jsonl 采集）+ provider_claude
                         （settings.json env 模型托管）+ ccsimport（cc-switch 备份导入）
+packages/codex/         agenthub-plugin-codex：adapter.rs（~/.codex/skills 整目录链 +
+                        AGENTS.md 记忆；MCP TOML / 用量待接）
+packages/trae/          agenthub-plugin-trae：adapter.rs（~/.trae/skills 逐项链 +
+                        %APPDATA%\Trae\User\mcp.json MCP，候选 Trae CN / TRAE SOLO CN；用量待接）
+packages/gemini/        agenthub-plugin-gemini：adapter.rs（~/.gemini/skills 整目录链 +
+                        experimental.skills 自动开 + settings.json mcpServers（httpUrl/url 映射）
+                        + GEMINI.md 记忆）
 src-tauri/              agenthub 壳：tauri 窗口/托盘/单实例/自启 + PLUGINS 注册（init_plugins
                         首行必调）+ generate_handler 跨 crate 命令装配 + bridge.rs（providers 域
                         ZCode×WB 跨插件编排桥；Key 只在 Rust 层流转）

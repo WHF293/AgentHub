@@ -6,6 +6,9 @@ members = [
     "packages/workbuddy",
     "packages/zcode",
     "packages/claude",
+    "packages/codex",
+    "packages/trae",
+    "packages/gemini",
 ]
 
 # 共享依赖版本集中定版（成员用 workspace = true 引用，features 由成员按需追加）
