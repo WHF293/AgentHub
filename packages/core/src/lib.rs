@@ -7,6 +7,7 @@
 pub mod adapters;
 pub mod commands;
 pub mod fsutil;
+pub mod handoff;
 pub mod mcp;
 pub mod market;
 pub mod memory;
@@ -18,6 +19,7 @@ pub mod store;
 pub mod unbind;
 pub mod update;
 pub mod usage;
+pub mod vault;
 
 use std::sync::atomic::AtomicBool;
 

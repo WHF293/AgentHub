@@ -6,6 +6,17 @@ fn main() {
     // 不启 GUI，直接执行 M1 迁移并打印 JSON 报告（用于验收 / 冒烟）
     let args: Vec<String> = std::env::args().collect();
     agenthub_lib::init_plugins();
+    // 内置 skill 版本化升级：无头路径同样生效（GUI setup 里幂等重跑）
+    if let Ok(store) = agenthub_lib::store::Store::open() {
+        match agenthub_lib::skillpack::sync_builtin_skills(&store) {
+            Ok(touched) => {
+                for t in &touched {
+                    println!("skillpack: {t}");
+                }
+            }
+            Err(e) => eprintln!("内置 skill 同步失败: {e}"),
+        }
+    }
     // 无头模式：agenthub.exe --plugin-list / --plugin-set <id> <install|uninstall|enable|disable>
     // 插件生命周期管理（给 uTools 插件 / 脚本用）
     if args.iter().any(|a| a == "--plugin-list") {
@@ -333,6 +344,87 @@ fn main() {
             }
             Err(e) => {
                 eprintln!("解绑失败: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-reindex  会话检索索引重建（增量；显式调用不受开关约束）
+    if args.iter().any(|a| a == "--vault-reindex") {
+        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
+        match agenthub_lib::vault::reindex(&store, None) {
+            Ok(r) => println!("{}", serde_json::to_string_pretty(&r).expect("serialize")),
+            Err(e) => {
+                eprintln!("vault 索引失败: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-search <词> [--agent <id>] [--limit <n>]  跨 agent 会话全文检索
+    if let Some(pos) = args.iter().position(|a| a == "--vault-search") {
+        let query = args.get(pos + 1).expect("缺检索词").clone();
+        let get = |flag: &str| -> Option<String> {
+            args.iter()
+                .position(|a| a == flag)
+                .and_then(|i| args.get(i + 1))
+                .cloned()
+        };
+        let input = agenthub_lib::vault::VaultSearchInput {
+            query,
+            agent: get("--agent"),
+            limit: get("--limit").and_then(|v| v.parse().ok()).unwrap_or(20),
+        };
+        match agenthub_lib::vault::search(&input) {
+            Ok(hits) => println!("{}", serde_json::to_string_pretty(&hits).expect("serialize")),
+            Err(e) => {
+                eprintln!("检索失败: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-status  索引状态（各 agent 会话/消息数 + 库大小）
+    if args.iter().any(|a| a == "--vault-status") {
+        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
+        let s = agenthub_lib::vault::status(&store).expect("status 失败");
+        println!("{}", serde_json::to_string_pretty(&s).expect("serialize"));
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-enable on|off  开关（开启后 GUI 后台线程每 60s 增量巡检）
+    if let Some(pos) = args.iter().position(|a| a == "--vault-enable") {
+        let on = args.get(pos + 1).map(String::as_str) == Some("on");
+        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
+        agenthub_lib::vault::set_enabled_flag(&store, on).expect("写开关失败");
+        println!("vault {}", if on { "已开启" } else { "已关闭" });
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-purge  一键销毁索引（源会话文件零改动）
+    if args.iter().any(|a| a == "--vault-purge") {
+        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
+        println!("{}", agenthub_lib::vault::purge(&store).expect("purge 失败"));
+        return;
+    }
+    // 无头模式：agenthub.exe --vault-handoff <session-id> [--agent <id>] [--to <agent>] [--limit 摘要上限]
+    // 跨 agent 会话交接：生成「摘要 + 任务状态 + 接续指引」写入项目 .ai/handoff/（无 cwd 兜底 exports）
+    if let Some(pos) = args.iter().position(|a| a == "--vault-handoff") {
+        let session_id = args.get(pos + 1).expect("缺 session-id（--vault-search 结果里取）").clone();
+        let get = |flag: &str| -> Option<String> {
+            args.iter()
+                .position(|a| a == flag)
+                .and_then(|i| args.get(i + 1))
+                .cloned()
+        };
+        let store = agenthub_lib::store::Store::open().expect("初始化 ~/.agenthub 失败");
+        let input = agenthub_lib::handoff::HandoffInput {
+            session_id,
+            agent: get("--agent"),
+            to: get("--to"),
+        };
+        match agenthub_lib::handoff::handoff(&store, &input) {
+            Ok(report) => println!("{}", serde_json::to_string_pretty(&report).expect("serialize")),
+            Err(e) => {
+                eprintln!("handoff 失败: {e}");
                 std::process::exit(1);
             }
         }

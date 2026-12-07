@@ -31,23 +31,102 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
                     "/../../builtin-skills/memory-bridge/references/agent-memory-rules.md"
                 )),
             ),
+            (
+                "references/bridge-blocks.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/bridge-blocks.md"
+                )),
+            ),
+            (
+                "references/content-routing.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/content-routing.md"
+                )),
+            ),
+            (
+                "references/design-notes.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/design-notes.md"
+                )),
+            ),
+            (
+                "references/install-and-distribute.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/install-and-distribute.md"
+                )),
+            ),
+            (
+                "references/takeover-native-memory.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/takeover-native-memory.md"
+                )),
+            ),
+            (
+                "references/unify-global-memory.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/unify-global-memory.md"
+                )),
+            ),
         ],
     ),
 ];
+
+/// 内置 skill 版本表：skill 内容变更时 +1。启动时与 app_settings `skillpack.<name>.version`
+/// 比对，已装版本更低（含老安装无版本记录，视为 0）则**备份后覆盖升级**——
+/// 这是 skill 更新到达已装机器的唯一通道（v0.9 起取代「缺才写、永不覆盖」）。
+const BUILTIN_VERSIONS: &[(&str, u32)] = &[("memory-bridge", 3)];
+
+fn builtin_version(name: &str) -> u32 {
+    BUILTIN_VERSIONS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, v)| *v)
+        .unwrap_or(1)
+}
 
 /// 内置 skill 名单（Skills 岛「内置 / 共享」分组判定用，编译期已知）
 pub fn builtin_skill_names() -> Vec<&'static str> {
     BUILTIN_FILES.iter().map(|(name, _)| *name).collect()
 }
 
-/// 启动时同步内置 skill：中央仓库缺失（或 SKILL.md 不存在）才落盘，已存在不覆盖
-/// （用户本地更新优先）。返回本次新装的 skill 名。
-pub fn sync_builtin_skills() -> Res<Vec<String>> {    let central = store::central_skills_dir();
-    let mut installed = Vec::new();
+/// 启动时同步内置 skill：
+/// - 中央仓库缺失（或 SKILL.md 不存在）→ 全量落盘（新用户装完即拥有，无需网络）；
+/// - 已装版本低于编译期内置版本（老安装无版本记录视为 0）→ 旧目录先备份到
+///   `~/.agenthub/backups/skillpack-<ts>/<name>/` 再覆盖升级，并记录新版本号。
+/// 返回本次新装 / 升级的 skill 名。
+pub fn sync_builtin_skills(store: &Store) -> Res<Vec<String>> {
+    use crate::fsutil;
+    let central = store::central_skills_dir();
+    let mut touched = Vec::new();
     for (name, files) in BUILTIN_FILES {
         let dir = central.join(name);
-        if dir.join("SKILL.md").is_file() {
+        let ver = builtin_version(name);
+        let installed_ver: u32 = store
+            .with(|conn| {
+                store::setting_get(conn, &format!("skillpack.{name}.version"))
+            })
+            .ok() // 缺失 key 时 setting_get 报 QueryReturnedNoRows → 视为无版本记录
+            .flatten()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0);
+        let missing = !dir.join("SKILL.md").is_file();
+        let outdated = !missing && installed_ver < ver;
+        if !missing && !outdated {
             continue;
+        }
+        if outdated {
+            // 覆盖升级：备份整个旧目录（含用户本地改动，可随时找回）
+            let ts = fsutil::now_stamp();
+            let backups = store::hub_dir().join("backups");
+            std::fs::create_dir_all(&backups).map_err(|e| e.to_string())?;
+            fsutil::move_dir_to_backup(&dir, &backups.join(format!("skillpack-{ts}")))
+                .map_err(|e| e.to_string())?;
         }
         for (rel, content) in *files {
             let p = dir.join(rel);
@@ -56,9 +135,16 @@ pub fn sync_builtin_skills() -> Res<Vec<String>> {    let central = store::centr
             }
             std::fs::write(&p, content).map_err(|e| e.to_string())?;
         }
-        installed.push((*name).to_string());
+        store.with(|conn| {
+            store::setting_set(conn, &format!("skillpack.{name}.version"), &ver.to_string())
+        })?;
+        touched.push(if missing {
+            format!("{name}@v{ver}(install)")
+        } else {
+            format!("{name}@v{ver}(upgrade v{installed_ver})")
+        });
     }
-    Ok(installed)
+    Ok(touched)
 }
 
 /// 把中央仓库中名为 `name` 的 skill 打包为 zip（保留子目录结构）。

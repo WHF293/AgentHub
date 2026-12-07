@@ -395,14 +395,17 @@ function RadioDot({ on }: { on: boolean }) {
   return (
     <span
       style={{
-        width: 14,
-        height: 14,
+        width: 16,
+        height: 16,
         borderRadius: '50%',
         flex: 'none',
         marginTop: 2,
         border: `1.5px solid ${on ? 'var(--color-ok)' : 'var(--color-border)'}`,
         background: on ? 'var(--color-ok)' : 'transparent',
-        boxShadow: on ? 'inset 0 0 0 3px var(--color-surface)' : 'none',
+        boxShadow: on
+          ? 'inset 0 0 0 3.5px var(--color-surface), 0 0 8px color-mix(in srgb, var(--color-ok) 45%, transparent)'
+          : 'none',
+        transition: 'box-shadow .15s, background .15s',
       }}
     />
   );
@@ -500,6 +503,15 @@ function ClaudeDomain({
     <div style={{ marginTop: 18 }}>
       <div className="flex items-center" style={{ gap: 8, marginBottom: 8 }}>
         <b style={{ fontSize: 13 }}>Claude Code · 选用厂商（单选，选中即写入）</b>
+        {live?.base_url && (
+          <span
+            className="chip ok"
+            style={{ fontWeight: 600 }}
+            title={`settings.json 当前指向：${live.base_url}`}
+          >
+            ✓ 当前：{providers.find((p) => isSelected(p))?.name ?? '外部配置（非本页 Provider）'}
+          </span>
+        )}
         <span style={{ flex: 1 }} />
         {message && <span className="chip ok">{message}</span>}
       </div>
@@ -526,7 +538,12 @@ function ClaudeDomain({
               style={{
                 cursor: busy ? 'wait' : 'pointer',
                 borderColor: on ? 'var(--color-ok)' : undefined,
-                background: on ? 'color-mix(in srgb, var(--color-ok) 6%, transparent)' : undefined,
+                background: on
+                  ? 'color-mix(in srgb, var(--color-ok) 10%, var(--color-surface))'
+                  : undefined,
+                boxShadow: on
+                  ? '0 0 0 1.5px var(--color-ok), 0 4px 16px color-mix(in srgb, var(--color-ok) 14%, transparent)'
+                  : undefined,
               }}
               onClick={() => apply(p)}
             >
@@ -536,7 +553,19 @@ function ClaudeDomain({
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div className="nm" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {p.name}
-                      {on && <span className="chip ok" style={{ marginLeft: 6 }}>Claude 使用中</span>}
+                      {on && (
+                        <span
+                          className="chip ok"
+                          style={{
+                            marginLeft: 6,
+                            fontWeight: 600,
+                            background: 'var(--color-ok)',
+                            color: 'var(--color-surface)',
+                          }}
+                        >
+                          ✓ Claude 使用中
+                        </span>
+                      )}
                       {busy && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--color-text-3)' }}>写入中…</span>}
                     </div>
                     <div

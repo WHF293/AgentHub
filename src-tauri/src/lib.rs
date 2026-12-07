@@ -75,21 +75,22 @@ pub fn run() {
 
             // 中央存储：~/.agenthub/agenthub.db（打开即迁移 schema）
             let store = store::Store::open().expect("初始化 ~/.agenthub 失败");
-            app.manage(store);
 
-            // 内置 skill 落盘（memory-bridge 等）：中央仓库缺失才写入，用户本地更新不覆盖
-            if let Ok(installed) = skillpack::sync_builtin_skills() {
-                if !installed.is_empty() {
+            // 内置 skill 落盘 + 版本化升级（memory-bridge 等）：缺失全量落盘；
+            // 已装版本低于内置版本 → 旧目录备份到 backups/skillpack-<ts>/ 后覆盖升级
+            if let Ok(touched) = skillpack::sync_builtin_skills(&store) {
+                if !touched.is_empty() {
                     let _ = std::fs::write(
                         store::hub_dir().join("logs").join("builtin-skills.log"),
                         format!(
-                            "[{}] 落盘内置 skill: {}\n",
+                            "[{}] 内置 skill 变更: {}\n",
                             chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
-                            installed.join(", ")
+                            touched.join(", ")
                         ),
                     );
                 }
             }
+            app.manage(store);
 
             // 后台常驻采集线程：启动即全量+增量，之后每 60s 一次增量巡检
             // （增量续扫修复后毫秒级，不依赖页面打开；独立 WAL 连接，不与 UI 抢锁。
@@ -101,6 +102,8 @@ pub fn run() {
                 if let Ok(s2) = store::Store::open() {
                     if !unbind::is_unbound(&s2) {
                         let _ = usage::collect_all(&s2, None);
+                        // 会话检索巡检：开关开启时增量索引（默认关；Setting 在 Memory 岛检索页）
+                        let _ = vault::reindex_if_enabled(&s2, None);
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_secs(60));
@@ -216,6 +219,18 @@ pub fn run() {
             agenthub_core::memory::memory_files_list,
             agenthub_core::memory::memory_file_delete,
             agenthub_core::memory::memory_file_rename,
+            // 知识层（全局记忆双层之二：KNOWLEDGE.md + knowledge/<主题>.md，不注入按需检索）
+            agenthub_core::memory::knowledge_list,
+            agenthub_core::memory::knowledge_create,
+            agenthub_core::memory::knowledge_file_delete,
+            agenthub_core::memory::knowledge_file_rename,
+            // 会话检索（vault 引擎：FTS5 跨 agent 全文索引，默认关）
+            agenthub_core::vault::vault_status,
+            agenthub_core::vault::vault_set_enabled,
+            agenthub_core::vault::vault_search,
+            agenthub_core::vault::vault_reindex,
+            agenthub_core::vault::vault_purge,
+            agenthub_core::handoff::vault_handoff,
             // 通用工具（Memory 岛「打开文件夹」等）
             agenthub_core::commands::reveal_path,
             // 解绑域（Setting 岛「解绑与卸载」卡片）

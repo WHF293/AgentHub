@@ -147,6 +147,12 @@ impl AgentAdapter for WorkBuddyAdapter {
     fn data_dirs(&self) -> Vec<PathBuf> {
         vec![dir()]
     }
+    /// 会话检索源：projects/**/*.jsonl（Claude Code 风格，usage_wb 同源）
+    fn session_sources(&self) -> Vec<agenthub_core::adapters::SessionSource> {
+        vec![agenthub_core::adapters::SessionSource::Jsonl(
+            agenthub_core::adapters::JsonlSessionSource { dir: dir().join("projects") },
+        )]
+    }
     /// 项目目录发现：workbuddy.db sessions.cwd 按出现次数排序（排除临时缓存目录在 memory 侧过滤）
     fn discover_project_dirs(&self) -> Vec<String> {
         let db = dir().join("workbuddy.db");

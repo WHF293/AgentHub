@@ -704,6 +704,92 @@ export const memoryWrite = (path: string, content: string, allowZcodeAgents: boo
 export const memoryGlobalUnify = () => invoke<string[]>('memory_global_unify');
 export const projectsList = () => invoke<ProjectBrief[]>('projects_list');
 
+// ─── 知识层（全局记忆双层之二：KNOWLEDGE.md + knowledge/<主题>.md，不注入按需检索） ───
+
+/** 知识层文件列表（KNOWLEDGE.md 索引置顶 + knowledge/<主题>.md；缺失骨架幂等补齐） */
+export const knowledgeList = () => invoke<MemoryListItem[]>('knowledge_list');
+/** 新建知识主题文件（knowledge/<主题>.md，自动补 .md 后缀；返回新路径） */
+export const knowledgeCreate = (name: string) => invoke<string>('knowledge_create', { name });
+/** 删除知识主题文件（先备份到 backups/memory/；KNOWLEDGE.md 索引不可删） */
+export const knowledgeFileDelete = (path: string) => invoke<string>('knowledge_file_delete', { path });
+/** 重命名知识主题文件（自动补 .md 后缀；重名拒绝；KNOWLEDGE.md 索引不可改名） */
+export const knowledgeFileRename = (path: string, name: string) =>
+  invoke<string>('knowledge_file_rename', { path, name });
+
+// ─── 会话检索（vault 引擎：FTS5 跨 agent 全文索引，默认关；正文只进独立索引库） ───
+
+export interface VaultAgentStat {
+  agent: string;
+  sessions: number;
+  messages: number;
+}
+
+export interface VaultStatus {
+  enabled: boolean;
+  agents: VaultAgentStat[];
+  total_sessions: number;
+  total_messages: number;
+  db_bytes: number;
+  db_path: string;
+}
+
+export interface VaultSearchHit {
+  agent: string;
+  session_id: string;
+  title: string;
+  cwd: string | null;
+  updated_at: string | null;
+  message_count: number;
+  file_path: string;
+  presence: 'present' | 'missing';
+  snippet: string;
+  role: string;
+  ts: string | null;
+}
+
+export interface VaultAgentScanReport {
+  agent: string;
+  sessions_touched: number;
+  messages_indexed: number;
+  rescanned: boolean;
+  error: string | null;
+}
+
+export interface VaultReindexReport {
+  agents: VaultAgentScanReport[];
+  sessions_indexed: number;
+  messages_indexed: number;
+  elapsed_ms: number;
+}
+
+export const vaultStatus = () => invoke<VaultStatus>('vault_status');
+export const vaultSetEnabled = (enabled: boolean) =>
+  invoke<VaultStatus>('vault_set_enabled', { enabled });
+export const vaultSearch = (query: string, agent?: string, limit?: number) =>
+  invoke<VaultSearchHit[]>('vault_search', {
+    input: { query, agent: agent ?? null, limit: limit ?? 30 },
+  });
+export const vaultReindex = () => invoke<VaultReindexReport>('vault_reindex');
+export const vaultPurge = () => invoke<string>('vault_purge');
+
+// ─── 跨 agent 会话交接（handoff：摘要 + 任务状态 + 接续指引 → .ai/handoff/） ───
+
+export interface VaultHandoffReport {
+  doc_path: string;
+  agent: string;
+  session_id: string;
+  title: string;
+  cwd: string | null;
+  message_count: number;
+  resume_hint: string | null;
+  written_to: 'project' | 'exports';
+}
+
+export const vaultHandoff = (sessionId: string, agent?: string, to?: string) =>
+  invoke<VaultHandoffReport>('vault_handoff', {
+    input: { session_id: sessionId, agent: agent ?? null, to: to ?? null },
+  });
+
 // ─── 解绑域（Setting 岛「解绑与卸载」卡片） ───
 
 export interface UnbindReport {

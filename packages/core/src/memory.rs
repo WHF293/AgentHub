@@ -632,27 +632,7 @@ pub fn list_memory_files(store: &Store, project: &str) -> Res<Vec<MemoryListItem
             if !p.is_file() || p.extension().map(|x| x != "md").unwrap_or(true) {
                 continue;
             }
-            let md = e.metadata().map_err(|e| e.to_string())?;
-            let updated = md
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .and_then(|d| {
-                    chrono::Local
-                        .timestamp_opt(d.as_secs() as i64, 0)
-                        .single()
-                        .map(|t| t.format("%Y-%m-%d %H:%M").to_string())
-                })
-                .unwrap_or_default();
-            items.push(MemoryListItem {
-                name: p
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_string())
-                    .unwrap_or_default(),
-                path: p.to_string_lossy().to_string(),
-                size: md.len(),
-                updated,
-            });
+            items.push(md_item(&p)?);
         }
     }
     items.sort_by(|a, b| a.name.cmp(&b.name));
@@ -727,6 +707,197 @@ pub fn rename_memory_file(store: &Store, path: &str, name: &str) -> Res<String> 
     Ok(new_path.to_string_lossy().to_string())
 }
 
+// ─── 知识层（全局记忆双层之二：KNOWLEDGE.md + knowledge/<主题>.md，不注入按需检索） ───
+//
+// 常驻层（MEMORY.md 经软链注入所有会话，预算 ≤3000 字符）之外的「踩坑库」：
+// 跨 ≥2 个项目复用的共性经验落 knowledge/<主题>.md，速查/路由入口是 KNOWLEDGE.md。
+// 刻意不建链不注入 —— 项目 A 踩的坑项目 B 按常驻层检索指针查得到修法，
+// 而闲聊、业务咨询等非技术会话的上下文不被污染（memory-bridge SKILL 双层设计定版）。
+
+/// 知识层速查索引：~/.agenthub/KNOWLEDGE.md（常驻层 MEMORY.md 的检索指针块指向这里）
+pub fn central_knowledge_md() -> PathBuf {
+    store::hub_dir().join("KNOWLEDGE.md")
+}
+
+/// 知识层主题目录：~/.agenthub/knowledge/
+pub fn knowledge_dir() -> PathBuf {
+    store::hub_dir().join("knowledge")
+}
+
+fn knowledge_index_stub() -> String {
+    format!(
+        "# KNOWLEDGE.md — 知识层速查索引（跨项目踩坑库）\n\n\
+         > 双层全局记忆之二：本文件与 knowledge/ 目录【不注入】任何会话上下文，\n\
+         > 由各 agent 按常驻层 MEMORY.md 的检索指针按需检索\n\
+         > （memory-bridge skill 的 knowledge 子命令同源）。\n\
+         > 放跨 ≥2 个项目复用的共性经验（坑与修法）；单项目经验放该项目 .ai/memory/，勿入此。\n\n\
+         ## 索引（何时查 → 文件）\n\n\
+         - **场景 / 关键词** → `knowledge/主题.md`：一句结论\n\n\
+         ## 速查结论\n\n\
+         - **场景 / 关键词**：一句话结论\n\n\
+         > 由 AgentHub 创建于 {}。\n",
+        chrono::Local::now().format("%Y-%m-%d %H:%M")
+    )
+}
+
+fn knowledge_topic_stub(topic: &str) -> String {
+    format!(
+        "# {topic}\n\n\
+         > 记「坑与修法」，一事一条：现象 → 根因 → 修法；每条标注记录人与时间\n\
+         > （`- [YYYY-MM-DD HH:MM @agent名] ...`）。跨 ≥2 个项目复用才放这里。\n\n\
+         - [{} @AgentHub] 主题创建。\n",
+        chrono::Local::now().format("%Y-%m-%d %H:%M")
+    )
+}
+
+/// 幂等落地知识层骨架：KNOWLEDGE.md 与 knowledge/ 目录缺失则创建（打开知识库 tab 即就绪）
+pub fn ensure_knowledge_files() -> Res<()> {
+    let idx = central_knowledge_md();
+    if !idx.is_file() {
+        fsutil::atomic_write(&idx, knowledge_index_stub().as_bytes())?;
+    }
+    let dir = knowledge_dir();
+    if !dir.is_dir() {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 单个 md 文件 → 列表条目（size + 本地时间 updated）
+fn md_item(p: &Path) -> Res<MemoryListItem> {
+    let md = std::fs::metadata(p).map_err(|e| e.to_string())?;
+    let updated = md
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .and_then(|d| {
+            chrono::Local
+                .timestamp_opt(d.as_secs() as i64, 0)
+                .single()
+                .map(|t| t.format("%Y-%m-%d %H:%M").to_string())
+        })
+        .unwrap_or_default();
+    Ok(MemoryListItem {
+        name: p
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default(),
+        path: p.to_string_lossy().to_string(),
+        size: md.len(),
+        updated,
+    })
+}
+
+/// 知识层文件列表：KNOWLEDGE.md 速查索引置顶 + knowledge/<主题>.md（按文件名排序）
+pub fn list_knowledge_files(store: &Store) -> Res<Vec<MemoryListItem>> {
+    ensure_knowledge_files()?;
+    let _ = store;
+    let mut items = vec![md_item(&central_knowledge_md())?];
+    if let Ok(entries) = std::fs::read_dir(knowledge_dir()) {
+        for e in entries.flatten() {
+            let p = e.path();
+            if !p.is_file() || p.extension().map(|x| x != "md").unwrap_or(true) {
+                continue;
+            }
+            items.push(md_item(&p)?);
+        }
+    }
+    // 索引恒第一，主题文件按文件名排序
+    items.sort_by(|a, b| a.name.cmp(&b.name));
+    if let Some(pos) = items.iter().position(|i| i.name == "KNOWLEDGE.md") {
+        let idx = items.remove(pos);
+        items.insert(0, idx);
+    }
+    Ok(items)
+}
+
+/// 路径守卫：只允许 ~/.agenthub/knowledge/ 目录内的文件（防越权删改任意文件）
+fn ensure_in_knowledge_dir(path: &Path) -> Res<()> {
+    let dir = std::fs::canonicalize(knowledge_dir())
+        .unwrap_or_else(|_| knowledge_dir())
+        .to_string_lossy()
+        .to_lowercase();
+    let target = std::fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf())
+        .to_string_lossy()
+        .to_lowercase();
+    if !(target.starts_with(&format!("{dir}\\")) || target.starts_with(&format!("{dir}/"))) {
+        return Err("路径不在 ~/.agenthub/knowledge/ 目录内，拒绝操作".into());
+    }
+    Ok(())
+}
+
+/// 新建知识主题文件：knowledge/<主题>.md（自动补 .md 后缀；重名拒绝；落骨架头）
+pub fn create_knowledge_file(store: &Store, name: &str) -> Res<String> {
+    ensure_knowledge_files()?;
+    let name = name.trim().trim_end_matches(".md");
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains("..") {
+        return Err(format!("非法主题名：{name}"));
+    }
+    let p = knowledge_dir().join(format!("{name}.md"));
+    if p.exists() {
+        return Err(format!("主题已存在：{}", p.display()));
+    }
+    fsutil::atomic_write(&p, knowledge_topic_stub(name).as_bytes())?;
+    store.with(|conn| {
+        store::log_op(conn, "memory.knowledge_create", &p.to_string_lossy(), serde_json::json!({}));
+        Ok(())
+    })?;
+    Ok(p.to_string_lossy().to_string())
+}
+
+/// 删除知识主题文件：先备份到 backups/memory/ 再移除（KNOWLEDGE.md 索引不可删）
+pub fn delete_knowledge_file(store: &Store, path: &str) -> Res<String> {
+    let p = Path::new(path);
+    if !p.is_file() {
+        return Err(format!("文件不存在：{path}"));
+    }
+    ensure_in_knowledge_dir(p)?;
+    let backup = fsutil::backup_file(p, &store::backups_dir().join("memory"))?;
+    std::fs::remove_file(p).map_err(|e| format!("删除失败: {e}"))?;
+    store.with(|conn| {
+        store::log_op(
+            conn,
+            "memory.knowledge_delete",
+            path,
+            serde_json::json!({ "backup": backup.display().to_string() }),
+        );
+        Ok(())
+    })?;
+    Ok(backup.display().to_string())
+}
+
+/// 重命名知识主题文件：同目录内改名，强制 .md 后缀，目标重名拒绝（KNOWLEDGE.md 索引不可改名）
+pub fn rename_knowledge_file(store: &Store, path: &str, name: &str) -> Res<String> {
+    let p = Path::new(path);
+    if !p.is_file() {
+        return Err(format!("文件不存在：{path}"));
+    }
+    ensure_in_knowledge_dir(p)?;
+    let name = name.trim().trim_end_matches(".md").to_string();
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains("..") {
+        return Err(format!("非法主题名：{name}"));
+    }
+    let new_path = p
+        .parent()
+        .ok_or_else(|| "无法定位父目录".to_string())?
+        .join(format!("{name}.md"));
+    if new_path.exists() {
+        return Err(format!("目标已存在：{}", new_path.display()));
+    }
+    std::fs::rename(p, &new_path).map_err(|e| format!("重命名失败: {e}"))?;
+    store.with(|conn| {
+        store::log_op(
+            conn,
+            "memory.knowledge_rename",
+            path,
+            serde_json::json!({ "new": new_path.to_string_lossy() }),
+        );
+        Ok(())
+    })?;
+    Ok(new_path.to_string_lossy().to_string())
+}
+
 // ─── Tauri commands（M6） ───
 
 use tauri::State;
@@ -779,6 +950,32 @@ pub async fn memory_file_delete(state: State<'_, Store>, path: String) -> Result
 #[tauri::command]
 pub async fn memory_file_rename(state: State<'_, Store>, path: String, name: String) -> Result<String, String> {
     rename_memory_file(&state, &path, &name)
+}
+
+// ─── 知识层（全局记忆双层之二：KNOWLEDGE.md + knowledge/<主题>.md，不注入按需检索） ───
+
+/// 知识层文件列表（KNOWLEDGE.md 索引置顶 + knowledge/<主题>.md；缺失骨架幂等补齐）
+#[tauri::command]
+pub async fn knowledge_list(state: State<'_, Store>) -> Result<Vec<MemoryListItem>, String> {
+    list_knowledge_files(&state)
+}
+
+/// 新建知识主题文件（knowledge/<主题>.md，返回新路径）
+#[tauri::command]
+pub async fn knowledge_create(state: State<'_, Store>, name: String) -> Result<String, String> {
+    create_knowledge_file(&state, &name)
+}
+
+/// 删除知识主题文件（先备份到 backups/memory/；KNOWLEDGE.md 索引不可删）
+#[tauri::command]
+pub async fn knowledge_file_delete(state: State<'_, Store>, path: String) -> Result<String, String> {
+    delete_knowledge_file(&state, &path)
+}
+
+/// 重命名知识主题文件（同目录内；自动补 .md 后缀；重名拒绝；KNOWLEDGE.md 索引不可改名）
+#[tauri::command]
+pub async fn knowledge_file_rename(state: State<'_, Store>, path: String, name: String) -> Result<String, String> {
+    rename_knowledge_file(&state, &path, &name)
 }
 
 /// 供路径校验单元测试使用

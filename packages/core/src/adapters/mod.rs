@@ -145,6 +145,25 @@ pub struct McpConfig {
     pub container: &'static [&'static str],
 }
 
+// ─── 会话检索域（vault 引擎经此分发；默认无源） ───
+
+/// jsonl 会话目录源：Claude Code 风格 projects/**/*.jsonl（WB projects 同格式）
+pub struct JsonlSessionSource {
+    /// 会话根目录（其下递归枚举 *.jsonl）
+    pub dir: PathBuf,
+}
+
+/// SQLite 会话库源（ZCode：session / message / part 三表）
+pub struct SqliteSessionSource {
+    pub db: PathBuf,
+}
+
+/// 会话检索源形态（vault 引擎按形态分派解析器，不感知具体 agent）
+pub enum SessionSource {
+    Jsonl(JsonlSessionSource),
+    Sqlite(SqliteSessionSource),
+}
+
 // ─── AgentAdapter trait ───
 
 /// agent 适配器：路径约定、资产探测、skills 分发、MCP 格式翻译、用量采集与 Memory 贡献。
@@ -262,6 +281,13 @@ pub trait AgentAdapter: Sync + Send {
     /// 项目指令文件：(文件名, agent id)，如 ("AGENTS.md", "zcode")；无则 None
     fn instruction_file(&self) -> Option<(&'static str, &'static str)> {
         None
+    }
+
+    // ── 会话检索域（vault 引擎经此分发；默认无源） ──
+
+    /// 该端会话检索源（vault 全文索引的数据源；不参与检索的端返回空）
+    fn session_sources(&self) -> Vec<SessionSource> {
+        Vec::new()
     }
 
     // ── 解绑域（core unbind 引擎分发；无接管内容的端默认无动作） ──

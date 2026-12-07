@@ -255,6 +255,15 @@ impl AgentAdapter for ClaudeAdapter {
     fn instruction_file(&self) -> Option<(&'static str, &'static str)> {
         Some(("CLAUDE.md", "claude"))
     }
+
+    // ── 会话检索域 ──
+
+    /// 会话 jsonl 目录（Claude Code 风格 projects/**/*.jsonl）
+    fn session_sources(&self) -> Vec<agenthub_core::adapters::SessionSource> {
+        vec![agenthub_core::adapters::SessionSource::Jsonl(
+            agenthub_core::adapters::JsonlSessionSource { dir: projects_dir() },
+        )]
+    }
 }
 
 /// 注册表单例（src-tauri 组装层收进 core 注册表）

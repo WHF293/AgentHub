@@ -269,6 +269,14 @@ impl AgentAdapter for ZcodeAdapter {
     fn instruction_file(&self) -> Option<(&'static str, &'static str)> {
         Some(("AGENTS.md", "zcode"))
     }
+    /// 会话检索源：cli/db/db.sqlite（session/message/part 三表）
+    fn session_sources(&self) -> Vec<agenthub_core::adapters::SessionSource> {
+        vec![agenthub_core::adapters::SessionSource::Sqlite(
+            agenthub_core::adapters::SqliteSessionSource {
+                db: dir().join("cli").join("db").join("db.sqlite"),
+            },
+        )]
+    }
 }
 
 /// 注册表单例（src-tauri 组装层收进 core 注册表）

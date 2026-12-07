@@ -69,6 +69,13 @@ agenthub.exe --import-ccswitch <备份文件路径>                 # cc-switch 
 agenthub.exe --market-refresh                                # Skill 市场目录刷新
 agenthub.exe --export-skill <skill名>                        # skill 打包为 zip（分发无 AgentHub 用户）
 agenthub.exe --unify-memory                                  # 全局记忆统一：真身 ~/.agenthub/MEMORY.md + 双端建链
+agenthub.exe --vault-reindex / --vault-search <词> [--agent <id>] [--limit <n>]
+                                                             # 会话检索索引（增量）/ 跨 agent 会话正文全文检索
+agenthub.exe --vault-status / --vault-enable on|off / --vault-purge
+                                                             # 索引状态 / 开关（默认关，正文只进独立索引库）/ 一键销毁
+agenthub.exe --vault-handoff <session-id> [--agent <id>] [--to <agent>]
+                                                             # 跨 agent 会话交接：摘要+任务状态+接续指引
+                                                             # → <项目>/.ai/handoff/（无 cwd 兜底 exports/handoff/）
 ```
 
 ## 目录结构
@@ -87,10 +94,17 @@ packages/core/          agenthub-core 共享内核
                         AgentAdapter::collect_usage 钩子分发各插件包，引擎不感知具体 agent
   src/{modelfetch,market,update,memory,commands,fsutil}.rs
                         通用域：模型候选链 / Skill 市场 / 在线更新 / Memory（注册表驱动全局
-                        记忆 + .ai/ 文件浏览管理；v2.6 起项目桥接 init/sync/蒸馏移交
-                        memory-bridge skill）/ IPC 命令 / 软链三级策略 + 原子写 + 备份 + fnv1a
-  src/skillpack.rs      内置 skill 编译期嵌入（builtin-skills/）启动落盘（缺才写、不覆盖）+
-                        skill 导出 zip（~/.agenthub/exports/，GUI 按钮 + --export-skill）
+                        记忆 + 知识层知识库 KNOWLEDGE.md + knowledge/ + .ai/ 文件浏览管理；
+                        v2.6 起项目桥接 init/sync/蒸馏移交 memory-bridge skill）/
+                        IPC 命令 / 软链三级策略 + 原子写 + 备份 + fnv1a
+  src/{vault,handoff}.rs
+                        会话检索（FTS5 跨 agent 全文索引，默认关，正文只进独立索引库）+
+                        跨 agent 会话交接（摘要+任务状态+接续指引 → .ai/handoff/）；
+                        会话源经 AgentAdapter::session_sources 钩子分发
+  src/skillpack.rs      内置 skill 编译期嵌入（builtin-skills/）启动落盘 + 版本化升级
+                        （BUILTIN_VERSIONS 版本号比对，老安装/低版本 → 备份到 backups/skillpack-<ts>/
+                        后覆盖，版本记 app_settings skillpack.<name>.version）+ skill 导出 zip
+                        （~/.agenthub/exports/，GUI 按钮 + --export-skill）
 builtin-skills/         内置 skill 源（memory-bridge），skillpack 编译期 include_str 嵌入
 packages/workbuddy/     agenthub-plugin-workbuddy：adapter.rs（逐项链 + mcp.json disabled）+
                         account/sessions/checkin + quota_wb（积分）+ usage_wb（projects jsonl
