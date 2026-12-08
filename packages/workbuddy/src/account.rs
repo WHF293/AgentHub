@@ -86,6 +86,48 @@ pub struct WbOverview {
 static PROC_RUNNING_CACHE: std::sync::Mutex<Option<(std::time::Instant, bool)>> =
     std::sync::Mutex::new(None);
 
+/// WB 5.12.3 起 WorkBuddy.exe 改为 .NET 启动器（拉起子进程后自退出），
+/// 真身 Electron 进程/二进制均在 versions\<版本>\WorkBuddy-app.exe；
+/// 老架构（≤5.11）WorkBuddy.exe 本体即 Electron。进程名一律用 WorkBuddy* 通配。
+pub fn electron_exe() -> std::path::PathBuf {
+    let versions = std::path::Path::new(WB_EXE)
+        .parent()
+        .map(|p| p.join("versions"))
+        .unwrap_or_default();
+    let mut best: Option<((u64, u64, u64), std::path::PathBuf)> = None;
+    if let Ok(entries) = std::fs::read_dir(&versions) {
+        for e in entries.flatten() {
+            let d = e.path();
+            if !d.is_dir() {
+                continue;
+            }
+            let app = d.join("WorkBuddy-app.exe");
+            if !app.is_file() {
+                continue;
+            }
+            let ver = semver_tuple(
+                &d.file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default(),
+            );
+            if best.as_ref().map(|(v, _)| ver > *v).unwrap_or(true) {
+                best = Some((ver, app));
+            }
+        }
+    }
+    best.map(|(_, p)| p).unwrap_or_else(|| std::path::PathBuf::from(WB_EXE))
+}
+
+/// 宽松 semver 三段比较（非数字段按 0；段数不齐补 0）
+fn semver_tuple(s: &str) -> (u64, u64, u64) {
+    let mut it = s.split('.').map(|x| x.trim().parse::<u64>().unwrap_or(0));
+    (
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+        it.next().unwrap_or(0),
+    )
+}
+
 pub fn process_running() -> bool {
     {
         let g = PROC_RUNNING_CACHE
@@ -97,13 +139,14 @@ pub fn process_running() -> bool {
             }
         }
     }
+    // 通配 WorkBuddy*：同时覆盖启动器 WorkBuddy.exe 与真身 WorkBuddy-app.exe（5.12.3+）
     let running = Command::new("tasklist")
-        .args(["/FI", "IMAGENAME eq WorkBuddy.exe", "/NH"])
+        .args(["/FI", "IMAGENAME eq WorkBuddy*", "/NH"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map(|out| {
             let s = String::from_utf8_lossy(&out.stdout);
-            s.to_lowercase().contains("workbuddy.exe")
+            s.to_lowercase().contains("workbuddy")
         })
         .unwrap_or(false);
     *PROC_RUNNING_CACHE
@@ -112,20 +155,27 @@ pub fn process_running() -> bool {
     running
 }
 
-/// 强杀 WB（UI 侧必须先二次确认；工具不静默调用）
+/// 强杀 WB（UI 侧必须先二次确认；工具不静默调用）。
+/// 两个进程名都杀：启动器可能在场，真身 WorkBuddy-app.exe 是实际占用登录态文件的一方。
 pub fn kill_process() -> Res<()> {
-    let out = Command::new("taskkill")
-        .args(["/IM", "WorkBuddy.exe", "/F"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| format!("taskkill 执行失败: {e}"))?;
-    if out.status.success() {
+    let mut last_err: Option<String> = None;
+    let mut any_ok = false;
+    for name in ["WorkBuddy-app.exe", "WorkBuddy.exe"] {
+        let out = Command::new("taskkill")
+            .args(["/IM", name, "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("taskkill 执行失败: {e}"))?;
+        if out.status.success() {
+            any_ok = true;
+        } else {
+            last_err = Some(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+    }
+    if any_ok {
         Ok(())
     } else {
-        Err(format!(
-            "taskkill 失败: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ))
+        Err(format!("taskkill 失败: {}", last_err.unwrap_or_default()))
     }
 }
 

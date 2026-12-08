@@ -58,9 +58,12 @@ fn at_rest_secret_key() -> Res<String> {
     if let Some(k) = AT_REST_KEY.lock().unwrap().clone() {
         return Ok(k);
     }
-    let exe = crate::account::WB_EXE;
-    if !std::path::Path::new(exe).is_file() {
-        return Err(format!("未找到 WorkBuddy.exe（{exe}），无法解密登录态 token"));
+    // 5.12.3+ 必须用 versions\<版本>\WorkBuddy-app.exe（真身 Electron）：
+    // 外层 WorkBuddy.exe 是 .NET 启动器，ELECTRON_RUN_AS_NODE 被无视，
+    // stdout 只回启动器日志 → JSON 解析报 "expected value at line 1 column 1"
+    let exe = crate::account::electron_exe();
+    if !std::path::Path::new(&exe).is_file() {
+        return Err(format!("未找到 WorkBuddy 本体（{}），无法解密登录态 token", exe.display()));
     }
     // 临时脚本：向 WB 自己要它写加密文件用的密钥
     let js = std::env::temp_dir().join(format!("agenthub-getkey-{}.js", std::process::id()));
