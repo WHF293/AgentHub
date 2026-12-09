@@ -257,6 +257,19 @@ impl Store {
                 )
                 .map_err(|e| format!("projects 清空标记写入失败: {e}"))?;
             }
+            // v2.5：CLI 账号槽位（CodeBuddy CLI / ZCode CLI 按环境变量隔离配置目录；
+            // 一个 cli 只有一个 active 槽位，切换即改 active 并以隔离变量启动进程）
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS cli_slots (
+                   id TEXT PRIMARY KEY,
+                   cli TEXT NOT NULL,
+                   label TEXT NOT NULL,
+                   slot_dir TEXT NOT NULL,
+                   saved_at TEXT,
+                   active INTEGER NOT NULL DEFAULT 0
+                 );",
+            )
+            .map_err(|e| format!("cli_slots 建表失败: {e}"))?;
             // 内置双市场（WB 市场为占位：接口探测未果前降级本地扫描）
             conn.execute(
                 "INSERT OR IGNORE INTO skill_sources(id, name, type, url, enabled) VALUES

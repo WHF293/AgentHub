@@ -438,6 +438,57 @@ export const zcodeRenameSlot = (slotId: string, label: string) =>
   invoke<void>('zcode_rename_slot', { input: { slot_id: slotId, label } });
 export const zcodeLaunch = () => invoke<void>('zcode_launch');
 
+// ─── CLI 账号槽位（CodeBuddy CLI / ZCode CLI，按环境变量隔离配置目录） ───
+
+export type CliId = 'codebuddy' | 'zcodecli';
+
+export interface CliSlot {
+  id: string;
+  cli: string;
+  label: string;
+  slot_dir: string;
+  saved_at: string;
+  /** 当前激活账号 */
+  active: boolean;
+  /** 槽位配置目录是否仍在 */
+  dir_ok: boolean;
+  /** 槽位内是否已有登录态文件 */
+  auth_found: boolean;
+}
+
+export interface CliOverview {
+  cli: string;
+  display_name: string;
+  /** 隔离环境变量名（CODEBUDDY_CONFIG_DIR / ZCODE_DATA_BASE_DIR） */
+  env_var: string;
+  live_auth_found: boolean;
+  installed: boolean;
+  launcher: string;
+  slots: CliSlot[];
+}
+
+export interface CliSwitchReport {
+  ok: boolean;
+  steps: string[];
+  error: string | null;
+}
+
+export const cliAccountsOverview = (cli: CliId) =>
+  invoke<CliOverview>('cli_accounts_overview', { input: { cli } });
+/** copyLive=true：文件级复制当前登录态；false：新建空目录后用「登录」按钮完成认证 */
+export const cliAccountAdd = (cli: CliId, label: string, copyLive: boolean) =>
+  invoke<CliSlot>('cli_account_add', { input: { cli, label, copy_live: copyLive } });
+export const cliAccountSwitch = (cli: CliId, slotId: string, launch: boolean) =>
+  invoke<CliSwitchReport>('cli_account_switch', {
+    input: { cli, slot_id: slotId, launch },
+  });
+export const cliAccountLaunch = (cli: CliId) =>
+  invoke<void>('cli_account_launch', { input: { cli } });
+export const cliAccountRename = (cli: CliId, slotId: string, label: string) =>
+  invoke<void>('cli_account_rename', { input: { cli, slot_id: slotId, label } });
+export const cliAccountDelete = (cli: CliId, slotId: string) =>
+  invoke<void>('cli_account_delete', { input: { cli, slot_id: slotId } });
+
 export interface QuotaWindow {
   used_pct: number;
   used: number;

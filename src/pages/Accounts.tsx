@@ -18,6 +18,12 @@ import {
   wbSessionCopy,
   wbSessionList,
   wbSwitch,
+  cliAccountAdd,
+  cliAccountDelete,
+  cliAccountLaunch,
+  cliAccountRename,
+  cliAccountsOverview,
+  cliAccountSwitch,
   zcodeDeleteSlot,
   zcodeLaunch,
   zcodeOverview,
@@ -27,6 +33,10 @@ import {
   zcodeSwitch,
   type SwitchReport,
   type SessionCopyReport,
+  type CliId,
+  type CliOverview,
+  type CliSlot,
+  type CliSwitchReport,
   type WbAccountCredit,
   type WbCheckinResult,
   type WbCheckinStatus,
@@ -164,7 +174,319 @@ function SlotTitle(props: {
   );
 }
 
-/** Account 岛 —— WorkBuddy / ZCode 双分组：槽位切换 + WB 剩余积分 + ZCode 官方额度 */
+/**
+ * CLI 账号分组（CodeBuddy CLI / ZCode CLI）。每个账号一个独立配置目录；
+ * 切换 = 改激活槽位 + 以隔离环境变量启动进程（目录天然隔离，无需关闭其他实例），
+ * 登录 = 以该环境变量启动 CLI 后在终端完成认证。与 WorkBuddy 槽位交互对齐。
+ */
+function CliSection({
+  cli,
+  title,
+  colorVar,
+  chipClass,
+}: {
+  cli: CliId;
+  title: string;
+  colorVar: string;
+  chipClass: 'wb' | 'zc';
+}) {
+  const [ov, setOv] = useState<CliOverview | null>(null);
+  const [report, setReport] = useState<CliSwitchReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: 'switch' | 'delete'; slot: CliSlot } | null>(null);
+  const [naming, setNaming] = useState<{ copyLive: boolean } | null>(null);
+  const [renaming, setRenaming] = useState<CliSlot | null>(null);
+  const renameLock = useRef(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      setOv(await cliAccountsOverview(cli));
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [cli]);
+
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 30_000);
+    const onVis = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [refresh]);
+
+  const doAdd = async (label: string, copyLive: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await cliAccountAdd(cli, label, copyLive);
+      toast(copyLive ? `已保存当前登录为「${label}」` : `已新增账号「${label}」，点「登录」完成认证`);
+      await refresh();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doSwitch = async (slot: CliSlot, launch: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await cliAccountSwitch(cli, slot.id, launch);
+      setReport(r);
+      if (r.ok) toast(`已切换到「${slot.label}」${launch ? '，CLI 已启动' : ''}`);
+      else if (r.error) toast(r.error, 'err');
+      await refresh();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doLaunch = async () => {
+    setBusy(true);
+    try {
+      await cliAccountLaunch(cli);
+      toast(`${title} 已启动`);
+    } catch (e) {
+      toast(String(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const commitRename = (slot: CliSlot, label: string) => {
+    if (renameLock.current) return;
+    renameLock.current = true;
+    setRenaming(null);
+    if (label && label !== slot.label) {
+      void (async () => {
+        setBusy(true);
+        try {
+          await cliAccountRename(cli, slot.id, label);
+          toast(`已改名为「${label}」`);
+          await refresh();
+        } catch (e) {
+          setError(String(e));
+        } finally {
+          setBusy(false);
+        }
+      })();
+    }
+    setTimeout(() => {
+      renameLock.current = false;
+    }, 0);
+  };
+
+  const slots = ov?.slots ?? [];
+  const envVar = ov?.env_var ?? (cli === 'codebuddy' ? 'CODEBUDDY_CONFIG_DIR' : 'ZCODE_DATA_BASE_DIR');
+  const btnClass = chipClass === 'wb' ? 'btn wbp' : 'btn zcp';
+
+  return (
+    <div>
+      <div className="flex items-center" style={{ gap: 8, margin: '4px 0 8px', flexWrap: 'wrap' }}>
+        <b style={{ fontSize: 13.5, color: `var(${colorVar})` }}>{title}</b>
+        <span className={`chip ${chipClass}`}>按账户隔离配置目录</span>
+        {ov && !ov.installed && (
+          <span className="chip warn" title={ov.launcher || '未检测到 CLI 启动器'}>
+            启动器未就绪
+          </span>
+        )}
+        <span style={{ flex: 1 }} />
+        <button className="btn gh" onClick={() => void refresh()} disabled={busy}>↻ 刷新</button>
+        <button
+          className="btn gh"
+          onClick={() => void doLaunch()}
+          disabled={busy || !slots.some((s) => s.active)}
+          title="以当前激活账号的独立配置目录启动 CLI"
+        >
+          ▶ 启动当前账号
+        </button>
+        <button className="btn gh" onClick={() => setNaming({ copyLive: false })} disabled={busy}>
+          ＋ 新增账号
+        </button>
+        <button
+          className="btn p"
+          onClick={() => setNaming({ copyLive: true })}
+          disabled={busy || !ov?.live_auth_found}
+          title="把当前默认配置目录的登录态文件级复制到新账号（不读取内容）"
+        >
+          ⤓ 保存当前登录
+        </button>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--color-text-3)', margin: '0 0 8px' }}>
+        切换即设置 <code style={{ fontFamily: 'Consolas, monospace' }}>{envVar}</code> 后启动进程 ·
+        登录 = 以该变量启动 CLI 后在终端完成认证 · 各账号目录隔离，无需关闭其他实例
+      </div>
+
+      {error && (
+        <div style={{ fontSize: 12, color: 'var(--color-danger)', margin: '0 0 8px', whiteSpace: 'pre-wrap' }}>
+          {error}
+        </div>
+      )}
+
+      {report && (
+        <div
+          className="card"
+          style={{
+            padding: 14,
+            marginBottom: 12,
+            borderColor: report.ok ? `var(${colorVar})` : 'var(--color-danger)',
+          }}
+        >
+          <b style={{ fontSize: 12, color: report.ok ? `var(${colorVar})` : 'var(--color-danger)' }}>
+            {report.ok ? `✓ ${title} 切换成功` : `✕ ${title} 切换失败`}
+          </b>
+          <div style={{ fontSize: 11.5, color: 'var(--color-text-2)', marginTop: 6, whiteSpace: 'pre-wrap' }}>
+            {report.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+            {report.error && `\n错误：${report.error}`}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5" style={{ marginBottom: 20 }}>
+        {slots.length === 0 ? (
+          <div className="card" style={{ padding: 18, color: 'var(--color-text-3)', fontSize: 12, gridColumn: '1/3' }}>
+            还没有账号 —— 点「保存当前登录」复制现有登录态，或点「新增账号」后在弹出的终端完成登录。
+          </div>
+        ) : (
+          slots.map((s) => (
+            <div
+              key={s.id}
+              className="card hover-zoom"
+              style={{
+                padding: 14,
+                border: s.active ? `1.5px solid var(${colorVar})` : undefined,
+                background: s.active
+                  ? `color-mix(in srgb, var(${colorVar}) 7%, var(--color-surface))`
+                  : undefined,
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <SlotTitle
+                  label={s.label}
+                  editing={renaming?.id === s.id}
+                  onStart={() => setRenaming(s)}
+                  onCommit={(label) => commitRename(s, label)}
+                  onCancel={() => setRenaming(null)}
+                />
+                {s.active ? (
+                  <span className={`chip ${chipClass}`}>当前生效</span>
+                ) : (
+                  <span className="chip off">账号</span>
+                )}
+              </div>
+              <div style={{ color: 'var(--color-text-3)', fontSize: 11, margin: '6px 0' }}>
+                {s.auth_found ? '登录态已就绪' : '尚未登录（点「登录」完成认证）'} · 保存于 {s.saved_at}
+                {!s.dir_ok && <span style={{ color: 'var(--color-danger)' }}> · 目录缺失</span>}
+              </div>
+              <div
+                title={s.slot_dir}
+                style={{
+                  fontSize: 10,
+                  color: 'var(--color-text-3)',
+                  fontFamily: 'Consolas, monospace',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  marginBottom: 8,
+                }}
+              >
+                {envVar}={s.slot_dir}
+              </div>
+              <div className="flex" style={{ gap: 8, flexWrap: 'wrap' }}>
+                {s.active ? (
+                  <span className="btn gh" style={{ opacity: 0.6, cursor: 'default' }}>当前账号</span>
+                ) : (
+                  <button
+                    className={btnClass}
+                    onClick={() => setConfirm({ kind: 'switch', slot: s })}
+                    disabled={busy || !s.dir_ok}
+                  >
+                    ⇄ 切换到此账号
+                  </button>
+                )}
+                <button
+                  className="btn p"
+                  title="以该账号的独立配置目录启动 CLI；未登录时请在弹出的终端完成认证"
+                  onClick={() => void doSwitch(s, true)}
+                  disabled={busy || !s.dir_ok}
+                >
+                  {s.auth_found ? '▶ 启动' : '登录'}
+                </button>
+                <button className="btn gh" onClick={() => setConfirm({ kind: 'delete', slot: s })} disabled={busy}>
+                  删除
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {naming && (
+        <InputDialog
+          title={`${title} · ${naming.copyLive ? '保存当前登录' : '新增账号'}`}
+          message={
+            naming.copyLive
+              ? '为当前默认配置目录的登录态起个名字。只做文件级复制，不读取登录态内容。'
+              : '创建一个空白的独立配置目录，随后点账号卡片的「登录」在终端完成认证。'
+          }
+          fields={[{ key: 'label', label: '账号名称', placeholder: '如：主号 / 小号' }]}
+          confirmLabel="确定"
+          onConfirm={(v) => {
+            const label = v.label?.trim();
+            setNaming(null);
+            if (label) void doAdd(label, naming.copyLive);
+          }}
+          onCancel={() => setNaming(null)}
+        />
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.kind === 'switch' ? `切换 ${title} 账号` : `删除 ${title} 账号`}
+          message={
+            confirm.kind === 'switch'
+              ? `切换到「${confirm.slot.label}」？\n\n切换后设置 ${envVar} 指向该账号的独立配置目录；正在运行的其他 CLI 实例不受影响。`
+              : `删除账号「${confirm.slot.label}」？\n独立配置目录及登录态快照将一并删除，不可恢复。`
+          }
+          confirmLabel={confirm.kind === 'switch' ? '切换' : '删除'}
+          danger={confirm.kind === 'delete'}
+          onConfirm={() => {
+            const c = confirm;
+            setConfirm(null);
+            if (c.kind === 'switch') void doSwitch(c.slot, false);
+            else {
+              void (async () => {
+                setBusy(true);
+                try {
+                  await cliAccountDelete(cli, c.slot.id);
+                  toast(`已删除账号「${c.slot.label}」`);
+                  await refresh();
+                } catch (e) {
+                  setError(String(e));
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }
+          }}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Account 岛 —— WorkBuddy / ZCode / CLI 分组：槽位切换 + WB 剩余积分 + ZCode 官方额度 */
 export function AccountsPage() {
   // ── WorkBuddy ──
   const [data, setData] = useState<WbOverview | null>(null);
@@ -952,7 +1274,7 @@ export function AccountsPage() {
   return (
     <div>
       <PageHeader
-        title={`账号（WorkBuddy ${wbSlots.length} · ZCode ${zcSlots.length} 槽位）`}
+        title={`账号（WorkBuddy ${wbSlots.length} · ZCode ${zcSlots.length} 槽位 · CodeBuddy/ZCode CLI 独立配置目录）`}
         sub="登录态只做文件级复制永不读内容 · WB 剩余积分 = 每月总额度 − 本月已用（与账单同源）· ZCode 额度走官方接口"
       />
 
@@ -1140,6 +1462,12 @@ export function AccountsPage() {
           <Collapse open={zcOpen}>{zcSlots.map((s) => zcCard(s))}</Collapse>
         )}
       </div>
+
+      {/* ═══ CLI 账号分组：CodeBuddy CLI / ZCode CLI（按独立配置目录隔离切换） ═══ */}
+      <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
+      <CliSection cli="codebuddy" title="CodeBuddy CLI" colorVar="--color-agent-wb" chipClass="wb" />
+      <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
+      <CliSection cli="zcodecli" title="ZCode CLI" colorVar="--color-agent-zcode" chipClass="zc" />
 
       <div style={{ fontSize: 11, color: 'var(--color-text-3)', marginTop: 10 }}>
         · 安全红线：登录态只做文件级复制永不读内容 · WB 切换 检测进程 →（运行中需确认后关闭）→

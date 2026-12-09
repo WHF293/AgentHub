@@ -183,6 +183,13 @@ pub fn run() {
             bridge::claude_provider_apply,
             // core：状态 / Skills / 插件 / MCP / 用量 / 市场 / Memory / 设置 / 更新
             agenthub_core::commands::app_status,
+            // CLI 账号隔离（CodeBuddy CLI / ZCode CLI，按独立配置目录切换）
+            agenthub_core::cli_accounts::cli_accounts_overview,
+            agenthub_core::cli_accounts::cli_account_add,
+            agenthub_core::cli_accounts::cli_account_switch,
+            agenthub_core::cli_accounts::cli_account_launch,
+            agenthub_core::cli_accounts::cli_account_rename,
+            agenthub_core::cli_accounts::cli_account_delete,
             agenthub_core::commands::run_skills_migration,
             agenthub_core::commands::skills_overview,
             agenthub_core::commands::native_skills_overview,

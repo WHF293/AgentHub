@@ -5,6 +5,7 @@
 //! P2 起各 agent 专属域逐包拆入 packages/<id>（本 crate 只留 trait/引擎/编排）。
 
 pub mod adapters;
+pub mod cli_accounts;
 pub mod commands;
 pub mod fsutil;
 pub mod handoff;
