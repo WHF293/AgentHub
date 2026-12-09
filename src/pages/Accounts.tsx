@@ -54,6 +54,9 @@ import { isAgentEnabled, useEnabledAgents } from '../stores/plugins';
 
 const mask = (s: string) => (s.length > 8 ? `${s.slice(0, 6)}…` : s || '—');
 
+/** 账户岛 tab：CLI 在前，Desktop 在后。两个面板始终挂载，切换只改 display，保留各分组刷新状态。 */
+type AccountTab = 'cli' | 'desktop';
+
 /** 签到状态当日缓存（wb_checkin_status 逐账号拉起 WB 解密 + HTTP，秒级；先渲染缓存） */
 const CHECKIN_CACHE_KEY = 'agenthub.checkinCache.v1';
 const todayKey = () => {
@@ -488,6 +491,7 @@ function CliSection({
 
 /** Account 岛 —— WorkBuddy / ZCode / CLI 分组：槽位切换 + WB 剩余积分 + ZCode 官方额度 */
 export function AccountsPage() {
+  const [tab, setTab] = useState<AccountTab>('cli');
   // ── WorkBuddy ──
   const [data, setData] = useState<WbOverview | null>(null);
   const [report, setReport] = useState<SwitchReport | null>(null);
@@ -1284,10 +1288,32 @@ export function AccountsPage() {
   return (
     <div>
       <PageHeader
-        title={`账号（WorkBuddy ${wbSlots.length} · ZCode ${zcSlots.length} 槽位 · CodeBuddy/ZCode CLI 独立配置目录）`}
+        title={`账号 · ${tab === 'cli' ? 'CLI' : 'Desktop'}（WorkBuddy ${wbSlots.length} · ZCode ${zcSlots.length} 槽位）`}
         sub="登录态只做文件级复制永不读内容 · WB 剩余积分 = 每月总额度 − 本月已用（与账单同源）· ZCode 额度走官方接口"
       />
 
+      {/* tab 顺序：CLI 在前，Desktop 在后。面板用 display 切换而非条件渲染，
+          避免卸载 CliSection / 桌面分组导致各自的轮询与刷新状态丢失。 */}
+      <div className="mb-3 flex items-center" style={{ gap: 8 }}>
+        {(
+          [
+            ['cli', 'CLI'],
+            ['desktop', 'Desktop'],
+          ] as [AccountTab, string][]
+        ).map(([v, label]) => (
+          <span
+            key={v}
+            className={`chip ${tab === v ? 'ok' : 'off'}`}
+            style={{ cursor: 'pointer', fontSize: 12, padding: '5px 14px' }}
+            onClick={() => setTab(v)}
+          >
+            {label}
+          </span>
+        ))}
+      </div>
+
+      {/* ═══ Desktop 面板：WorkBuddy 多号槽位 + 流量卡号 + ZCode ═══ */}
+      <div style={{ display: tab === 'desktop' ? undefined : 'none' }}>
       <div className="mb-3 flex items-center" style={{ gap: 8 }}>
         <span style={{ flex: 1 }} />
         {message && <span className="chip ok">{message}</span>}
@@ -1495,12 +1521,6 @@ export function AccountsPage() {
         )}
       </div>
 
-      {/* ═══ CLI 账号分组：CodeBuddy CLI / ZCode CLI（按独立配置目录隔离切换） ═══ */}
-      <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
-      <CliSection cli="codebuddy" title="CodeBuddy CLI" colorVar="--color-agent-wb" chipClass="wb" />
-      <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
-      <CliSection cli="zcodecli" title="ZCode CLI" colorVar="--color-agent-zcode" chipClass="zc" />
-
       {zcQuotaErr && (
         <div style={{ fontSize: 11, color: 'var(--color-danger)', marginTop: 6, whiteSpace: 'pre-wrap' }}>
           额度查询失败：{zcQuotaErr}
@@ -1512,6 +1532,15 @@ export function AccountsPage() {
         备份 → 恢复 → 校验 → 重启，失败自动回滚 · ZCode 切换 备份 → 原子写入 → JSON 校验 → 记录激活槽位，失败回滚；
         ZCode 凭据应用层加密（enc:v1/enc:v2:os:）故不解析 uid，卡片账号标识用 config.json 的 provider id + 官方返回套餐 ·
         关闭 WB 必须经用户确认，绝不静默强杀
+      </div>
+      </div>
+
+      {/* ═══ CLI 面板：CodeBuddy CLI / ZCode CLI（按独立配置目录隔离切换） ═══ */}
+      <div style={{ display: tab === 'cli' ? undefined : 'none' }}>
+        <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
+        <CliSection cli="codebuddy" title="CodeBuddy CLI" colorVar="--color-agent-wb" chipClass="wb" />
+        <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
+        <CliSection cli="zcodecli" title="ZCode CLI" colorVar="--color-agent-zcode" chipClass="zc" />
       </div>
 
       {/* ═══ 对话框 ═══ */}
