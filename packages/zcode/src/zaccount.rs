@@ -36,8 +36,11 @@ pub struct ZcodeSlot {
     pub saved_at: String,
     /// 槽位文件是否完好
     pub file_ok: bool,
-    /// 槽位快照与当前登录态文件逐字节一致（即该账号当前生效）
+    /// 该账号当前生效（以 DB 激活标记为准；老库无标记时回退快照比对）
     pub active: bool,
+    /// 快照与当前登录态逐字节一致。ZCode 升级凭据加密格式后会漂移，
+    /// 仅作提示，不再用来判断「当前生效」
+    pub snapshot_match: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -46,6 +49,8 @@ pub struct ZcodeAccountOverview {
     pub cred_found: bool,
     /// ZCode.exe 是否正在运行
     pub running: bool,
+    /// 当前 ZCode 配置里额度 Key 所属的 provider id（账号标识，不含 Key）
+    pub quota_account: String,
     pub slots: Vec<ZcodeSlot>,
 }
 
@@ -78,6 +83,14 @@ fn same_as_live(slot_id: &str) -> bool {
 }
 
 fn list_slots(conn: &rusqlite::Connection) -> Res<Vec<ZcodeSlot>> {
+    // 显式激活标记优先；老库（迁移前）没有任何标记时才回退逐字节比对
+    let db_active: Option<String> = conn
+        .query_row(
+            "SELECT id FROM zcode_slots WHERE IFNULL(active,0) = 1 LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .ok();
     let mut stmt = conn
         .prepare("SELECT id, label, IFNULL(saved_at,'') FROM zcode_slots ORDER BY saved_at DESC")
         .map_err(|e| e.to_string())?;
@@ -94,12 +107,18 @@ fn list_slots(conn: &rusqlite::Connection) -> Res<Vec<ZcodeSlot>> {
     for r in rows {
         let (id, label, saved_at) = r.map_err(|e| e.to_string())?;
         let file_ok = slot_file(&id).is_file();
+        let snapshot_match = file_ok && cred_file().is_file() && same_as_live(&id);
+        let active = match &db_active {
+            Some(active_id) => active_id == &id,
+            None => snapshot_match,
+        };
         out.push(ZcodeSlot {
-            active: file_ok && cred_file().is_file() && same_as_live(&id),
+            active,
             file_ok,
             id,
             label,
             saved_at,
+            snapshot_match,
         });
     }
     Ok(out)
@@ -112,6 +131,7 @@ pub async fn zcode_overview(state: State<'_, Store>) -> Result<ZcodeAccountOverv
         installed: zcode::installed(),
         cred_found: cred_file().is_file(),
         running: zcode_running(),
+        quota_account: crate::quota_zcode::coding_plan_account().unwrap_or_default(),
         slots,
     })
 }
@@ -171,11 +191,12 @@ pub async fn zcode_save_slot(state: State<'_, Store>, label: String) -> Result<Z
     serde_json::from_slice::<serde_json::Value>(&bytes).map_err(|e| format!("槽位 JSON 校验失败: {e}"))?;
     let saved_at = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
     let slot = ZcodeSlot {
-        active: true,
+        active: false,
         file_ok: true,
         id: slot_id,
         label: label.clone(),
         saved_at: saved_at.clone(),
+        snapshot_match: true,
     };
     state.with(|conn| {
         conn.execute(
@@ -201,7 +222,6 @@ pub async fn zcode_switch(
     state: State<'_, Store>,
     input: ZcodeSwitchInput,
 ) -> Result<ZcodeSwitchReport, String> {
-    let _ = state; // 占位：与 WB 切换不同，无 DB 写操作；保留结构以便扩展
     agenthub_core::plugins::require_enabled(&state, "zcode")?;
     let mut steps = Vec::new();
     let slot_id = input.slot_id;
@@ -258,6 +278,31 @@ pub async fn zcode_switch(
         });
     }
     steps.push("JSON 校验通过".into());
+    // 4) 持久化激活标记。旧实现用「快照与当前凭据逐字节一致」推断 active，
+    //    ZCode 升级凭据加密格式（enc:v1 → enc:v2:os:）后快照必然漂移，
+    //    已切号的槽位会被误判为未激活 → 额度区整块不渲染。
+    if let Err(e) = state.with(|conn| {
+        conn.execute(
+            "UPDATE zcode_slots SET active = 0 WHERE IFNULL(active,0) = 1",
+            [],
+        )
+        .map_err(|e| e.to_string())?;
+        conn.execute(
+            "UPDATE zcode_slots SET active = 1 WHERE id = ?1",
+            rusqlite::params![slot_id],
+        )
+        .map_err(|e| e.to_string())?;
+        store::log_op(conn, "zcode.switch", &slot_id, serde_json::json!({ "ok": true }));
+        Ok(())
+    }) {
+        let _ = std::fs::copy(&backup, &target);
+        return Ok(ZcodeSwitchReport {
+            ok: false,
+            steps,
+            error: Some(format!("写入激活标记失败（已回滚）: {e}")),
+        });
+    }
+    steps.push("已记录激活槽位（凭据格式升级后仍可识别）".into());
     steps.push("下次启动 ZCode 即使用新账号（CLI 每次启动重读凭据）".into());
     Ok(ZcodeSwitchReport {
         ok: true,

@@ -676,8 +676,11 @@ export function AccountsPage() {
       setZcQuotaErr(String(e));
     } finally {
       setZcQuotaLoading(false);
+      // 额度只渲染在「当前生效」卡上：刷新时同步刷新槽位激活状态，
+      // 否则切号/凭据轮换后卡片仍是旧状态，看起来像「拿不到额度」
+      void refreshZc();
     }
-  }, []);
+  }, [refreshZc]);
 
   // ZCode 插件停用时额度查询属「唤起 agent 工具」，直接跳过
   useEffect(() => {
@@ -1214,16 +1217,23 @@ export function AccountsPage() {
           保存于 {s.saved_at}
           {!s.file_ok && <span style={{ color: 'var(--color-danger)' }}> · ⚠ 快照文件缺失</span>}
         </div>
+        <div style={{ color: 'var(--color-text-3)', fontSize: 10.5, margin: '0 0 6px' }}>
+          账号标识 {zc?.quota_account || '未识别'} · 当前配置额度见上方（Key 不随槽位快照切换）
+          {isCurrent && !s.snapshot_match && (
+            <span title="ZCode 刷新凭据后快照字节会变化；当前生效账号以 AgentHub 记录的激活槽位为准">
+              {' '}· 凭据已轮换（激活状态以 AgentHub 记录为准）
+            </span>
+          )}
+        </div>
         {/* 额度完整信息：当前生效卡（Key 属于当前登录账号，其余槽位无从查询） */}
         {isCurrent && (
           <div style={{ margin: '4px 0 4px' }}>
             {zcQuotaData ? (
               <>
-                {zcQuotaData.plan_level && (
-                  <div style={{ fontSize: 10.5, color: 'var(--color-text-3)', marginBottom: 4 }}>
-                    套餐 {zcQuotaData.plan_level} · 官方接口实时数据
-                  </div>
-                )}
+                <div style={{ fontSize: 10.5, color: 'var(--color-text-3)', marginBottom: 4 }}>
+                  额度账号 {zcQuotaData.account || 'builtin:bigmodel-coding-plan'}
+                  {zcQuotaData.plan_level && ` · 套餐 ${zcQuotaData.plan_level}`} · 官方接口实时数据
+                </div>
                 <QuotaBar label="五小时额度" w={zcQuotaData.h5} />
                 <QuotaBar label="周额度" w={zcQuotaData.week} />
               </>
@@ -1429,6 +1439,28 @@ export function AccountsPage() {
         )}
       </div>
 
+      {/* 当前 ZCode 配置的官方额度：不依赖「生效槽位」判断，任何情况下刷新都能看到数据。
+          额度 Key 取自 ~/.zcode/v2/config.json，随当前配置而非槽位快照变化。 */}
+      {(zcQuotaData || zcQuotaLoading || zcQuotaErr) && (
+        <div className="card" style={{ padding: 12, marginBottom: 12 }}>
+          <div style={{ fontSize: 11, color: 'var(--color-text-3)', marginBottom: 6 }}>
+            当前 ZCode 配置额度 · 账号标识{' '}
+            {zcQuotaData?.account || zc?.quota_account || '未识别'}
+            {zcQuotaData?.plan_level && ` · 套餐 ${zcQuotaData.plan_level}`} · 官方接口实时数据
+          </div>
+          {zcQuotaData ? (
+            <>
+              <QuotaBar label="五小时额度" w={zcQuotaData.h5} />
+              <QuotaBar label="周额度" w={zcQuotaData.week} />
+            </>
+          ) : zcQuotaLoading ? (
+            <div style={{ fontSize: 11, color: 'var(--color-text-3)' }}>正在查询官方额度…</div>
+          ) : (
+            <div style={{ fontSize: 11, color: 'var(--color-danger)' }}>{zcQuotaErr}</div>
+          )}
+        </div>
+      )}
+
       {/* ZCode 切换结果流程条 */}
       {zcReport && (
         <div
@@ -1469,10 +1501,17 @@ export function AccountsPage() {
       <div style={{ borderTop: '1px solid var(--color-border)', margin: '2px 0 14px' }} />
       <CliSection cli="zcodecli" title="ZCode CLI" colorVar="--color-agent-zcode" chipClass="zc" />
 
+      {zcQuotaErr && (
+        <div style={{ fontSize: 11, color: 'var(--color-danger)', marginTop: 6, whiteSpace: 'pre-wrap' }}>
+          额度查询失败：{zcQuotaErr}
+        </div>
+      )}
+
       <div style={{ fontSize: 11, color: 'var(--color-text-3)', marginTop: 10 }}>
         · 安全红线：登录态只做文件级复制永不读内容 · WB 切换 检测进程 →（运行中需确认后关闭）→
-        备份 → 恢复 → 校验 → 重启，失败自动回滚 · ZCode 切换 备份 → 原子写入 → JSON 校验，失败回滚，
-        下次启动 ZCode 生效 · 关闭 WB 必须经用户确认，绝不静默强杀
+        备份 → 恢复 → 校验 → 重启，失败自动回滚 · ZCode 切换 备份 → 原子写入 → JSON 校验 → 记录激活槽位，失败回滚；
+        ZCode 凭据应用层加密（enc:v1/enc:v2:os:）故不解析 uid，卡片账号标识用 config.json 的 provider id + 官方返回套餐 ·
+        关闭 WB 必须经用户确认，绝不静默强杀
       </div>
 
       {/* ═══ 对话框 ═══ */}

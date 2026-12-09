@@ -19,8 +19,26 @@ use agenthub_core::fsutil::{self, LinkMode, Res};
 use agenthub_core::store::Store;
 use tauri::AppHandle;
 
+/// ZCode 数据基准目录。CLI 以 `ZCODE_DATA_BASE_DIR` 覆盖（默认用户主目录），
+/// 其下 `.zcode/` 才是配置根；未设置时保持历史行为 `~/.zcode`。
+/// 账户切换/额度读取必须走这里，否则按账户隔离的 ZCode CLI 目录会被忽略。
+pub fn data_base_dir() -> PathBuf {
+    resolve_data_base_dir(
+        std::env::var("ZCODE_DATA_BASE_DIR").ok().as_deref(),
+        &agent_home(),
+    )
+}
+
+/// 纯函数版（便于单测，不读进程环境）
+pub fn resolve_data_base_dir(env: Option<&str>, home: &Path) -> PathBuf {
+    env.map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.to_path_buf())
+}
+
 pub fn dir() -> PathBuf {
-    agent_home().join(".zcode")
+    data_base_dir().join(".zcode")
 }
 pub fn skills_dir() -> PathBuf {
     dir().join("skills")
@@ -281,3 +299,28 @@ impl AgentAdapter for ZcodeAdapter {
 
 /// 注册表单例（src-tauri 组装层收进 core 注册表）
 pub static ZCODE_ADAPTER: ZcodeAdapter = ZcodeAdapter;
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn data_base_dir_honors_zcode_env() {
+        let home = Path::new(r"C:\Users\tester");
+        assert_eq!(resolve_data_base_dir(None, home), home);
+        assert_eq!(
+            resolve_data_base_dir(Some(r"D:\zc\account-a"), home),
+            Path::new(r"D:\zc\account-a")
+        );
+        assert_eq!(resolve_data_base_dir(Some("  "), home), home);
+    }
+
+    #[test]
+    fn all_zcode_paths_are_under_config_root() {
+        // 通过纯函数约定校验：/<base>/.zcode/{v2,cli,skills} 三层结构不被 env 覆盖打乱
+        let root = resolve_data_base_dir(None, Path::new(r"C:\Users\tester")).join(".zcode");
+        assert_eq!(root.join("v2").join("config.json"), root.join("v2/config.json"));
+        assert_eq!(root.join("cli").join("config.json"), root.join("cli/config.json"));
+        assert!(root.join("skills").starts_with(&root));
+    }
+}

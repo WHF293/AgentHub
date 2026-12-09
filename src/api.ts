@@ -410,8 +410,10 @@ export interface ZcodeSlot {
   label: string;
   saved_at: string;
   file_ok: boolean;
-  /** 槽位快照与当前登录态一致（该账号当前生效） */
+  /** 当前生效账号（以 DB 激活标记为准；老库回退快照比对） */
   active: boolean;
+  /** 快照与当前凭据逐字节一致；凭据加密格式升级后会漂移，仅作提示 */
+  snapshot_match: boolean;
 }
 
 export interface ZcodeAccountOverview {
@@ -419,6 +421,8 @@ export interface ZcodeAccountOverview {
   cred_found: boolean;
   /** ZCode.exe 是否正在运行 */
   running: boolean;
+  /** 当前 ZCode 配置里额度 Key 所属 provider id（账号标识，不含 Key） */
+  quota_account: string;
   slots: ZcodeSlot[];
 }
 
@@ -499,6 +503,8 @@ export interface QuotaWindow {
 
 export interface ZcodeQuota {
   plan_level: string;
+  /** 额度 Key 来自 config.json 的 provider id（账号标识，不含 Key） */
+  account: string;
   h5: QuotaWindow;
   week: QuotaWindow;
 }

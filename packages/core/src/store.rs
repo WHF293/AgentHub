@@ -270,6 +270,22 @@ impl Store {
                  );",
             )
             .map_err(|e| format!("cli_slots 建表失败: {e}"))?;
+            // v2.6：ZCode 槽位显式激活标记。旧实现用「快照与当前凭据逐字节一致」推断
+            // active，ZCode 升级凭据加密格式（enc:v1→enc:v2:os:）后快照必然漂移，
+            // 导致已切号的槽位被误判为未激活、额度区整块不渲染。
+            let has_zc_active: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM pragma_table_info('zcode_slots') WHERE name = 'active'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap_or(0);
+            if has_zc_active == 0 {
+                conn.execute_batch(
+                    "ALTER TABLE zcode_slots ADD COLUMN active INTEGER NOT NULL DEFAULT 0",
+                )
+                .map_err(|e| format!("zcode_slots.active 列迁移失败: {e}"))?;
+            }
             // 内置双市场（WB 市场为占位：接口探测未果前降级本地扫描）
             conn.execute(
                 "INSERT OR IGNORE INTO skill_sources(id, name, type, url, enabled) VALUES
