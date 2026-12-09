@@ -73,6 +73,9 @@ agenthub.exe --vault-reindex / --vault-search <词> [--agent <id>] [--limit <n>]
                                                              # 会话检索索引（增量）/ 跨 agent 会话正文全文检索
 agenthub.exe --vault-status / --vault-enable on|off / --vault-purge
                                                              # 索引状态 / 开关（默认关，正文只进独立索引库）/ 一键销毁
+agenthub.exe --checkin                                       # WB 全账号每日签到领积分（幂等；由 Windows 计划任务
+                                                             # AgentHubWorkBuddyCheckin 定时触发 —— Account 岛
+                                                             # 「定时领取」开关管理注册/时间，AgentHub 无需运行，错过补跑）
 agenthub.exe --vault-handoff <session-id> [--agent <id>] [--to <agent>]
                                                              # 跨 agent 会话交接：摘要+任务状态+接续指引
                                                              # → <项目>/.ai/handoff/（无 cwd 兜底 exports/handoff/）

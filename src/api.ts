@@ -514,6 +514,18 @@ export const wbCheckinAutoGet = () => invoke<boolean>('wb_checkin_auto_get');
 export const wbCheckinAutoSet = (enabled: boolean) =>
   invoke<void>('wb_checkin_auto_set', { input: { enabled } });
 
+export interface WbCheckinScheduleStatus {
+  /** Windows 计划任务是否已注册 */
+  exists: boolean;
+  /** 已配置的每日触发时间（HH:MM） */
+  time: string;
+}
+
+export const wbCheckinScheduleStatus = () =>
+  invoke<WbCheckinScheduleStatus>('wb_checkin_schedule_status');
+export const wbCheckinScheduleSet = (enabled: boolean, time: string) =>
+  invoke<string[]>('wb_checkin_schedule_set', { input: { enabled, time } });
+
 // ─── M9 用量 ───
 
 export interface AgentTotal {

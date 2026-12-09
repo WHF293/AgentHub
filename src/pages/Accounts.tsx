@@ -3,6 +3,8 @@ import {
   wbCheckinAutoGet,
   wbCheckinAutoSet,
   wbCheckinClaim,
+  wbCheckinScheduleSet,
+  wbCheckinScheduleStatus,
   wbCheckinStatus,
   wbCreditByAccount,
   wbCreditSetBalance,
@@ -173,6 +175,10 @@ export function AccountsPage() {
   // 每日签到状态（uid → 今日是否已领）；不在 10s 轮询里，切号/手动刷新时查询
   const [checkins, setCheckins] = useState<WbCheckinStatus[]>([]);
   const [autoCheckin, setAutoCheckin] = useState(true);
+  // 每日定时领取（Windows 计划任务 AgentHubWorkBuddyCheckin）
+  const [schedOn, setSchedOn] = useState(false);
+  const [schedTime, setSchedTime] = useState('09:00');
+  const [schedBusy, setSchedBusy] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [editingBalance, setEditingBalance] = useState<BalanceEditState>(null);
   const [confirm, setConfirm] = useState<WbConfirmState>(null);
@@ -300,6 +306,37 @@ export function AccountsPage() {
     }
   };
 
+  /** 开关每日定时领取（开=注册 Windows 计划任务，关=移除；AgentHub 是否运行无关） */
+  const toggleSchedule = async () => {
+    const next = !schedOn;
+    setSchedBusy(true);
+    try {
+      await wbCheckinScheduleSet(next, schedTime);
+      setSchedOn(next);
+      toast(next ? `定时领取已开启（每天 ${schedTime}）` : '定时领取已关闭');
+    } catch (e) {
+      toast(String(e), 'err');
+    } finally {
+      setSchedBusy(false);
+    }
+  };
+
+  /** 修改触发时间；任务在场时立即按新时间重建计划任务 */
+  const onSchedTimeChange = async (t: string) => {
+    setSchedTime(t);
+    if (!t) return;
+    if (!schedOn) return;
+    setSchedBusy(true);
+    try {
+      await wbCheckinScheduleSet(true, t);
+      toast(`定时领取时间已更新为每天 ${t}`);
+    } catch (e) {
+      toast(String(e), 'err');
+    } finally {
+      setSchedBusy(false);
+    }
+  };
+
   const refreshZc = useCallback(async () => {
     try {
       setZc(await zcodeOverview());
@@ -333,6 +370,12 @@ export function AccountsPage() {
     void refreshCredit();
     void refreshCheckins();
     void wbCheckinAutoGet().then(setAutoCheckin).catch(() => {});
+    void wbCheckinScheduleStatus()
+      .then((s) => {
+        setSchedOn(s.exists);
+        setSchedTime(s.time);
+      })
+      .catch(() => {});
     void refreshZc();
     if (isAgentEnabled(enabledIds, 'zcode')) void refreshZcQuota();
     // WB 侧账号/进程可能随时变化（手动切号、启动退出），轮询保持实时
@@ -958,6 +1001,36 @@ export function AccountsPage() {
         >
           {autoCheckin ? '启动自动签到 ✓' : '启动自动签到 ✕'}
         </span>
+        {/* 每日定时领取：Windows 计划任务每日 HH:MM 执行 agenthub.exe --checkin，AgentHub 无需运行 */}
+        <span
+          className={schedOn ? 'chip wb' : 'chip off'}
+          style={{ cursor: schedBusy ? 'wait' : 'pointer', userSelect: 'none' }}
+          title={
+            schedOn
+              ? `已注册 Windows 计划任务（每天 ${schedTime} 执行 agenthub --checkin，AgentHub 无需运行，错过自动补跑）。点击关闭并移除任务`
+              : '注册 Windows 计划任务，每天固定时间自动为全部 WB 账号领取积分（AgentHub 无需运行）。点击开启'
+          }
+          onClick={() => !schedBusy && void toggleSchedule()}
+        >
+          {schedOn ? `定时 ${schedTime} ✓` : '定时领取 ✕'}
+        </span>
+        <input
+          type="time"
+          value={schedTime}
+          disabled={schedBusy || wbOff}
+          title="每日触发时间（任务在场时修改立即生效）"
+          style={{
+            fontSize: 11,
+            padding: '2px 6px',
+            borderRadius: 8,
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg)',
+            color: 'var(--color-text-1)',
+            outline: 'none',
+            fontFamily: 'Consolas, monospace',
+          }}
+          onChange={(e) => void onSchedTimeChange(e.target.value)}
+        />
         {wbSlots.length > 1 && (
           <span
             className="chip off"

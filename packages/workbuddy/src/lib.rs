@@ -9,5 +9,6 @@ pub mod adapter;
 pub mod checkin;
 pub mod provider_wb;
 pub mod quota_wb;
+pub mod schedule;
 pub mod sessions;
 pub mod usage_wb;

@@ -254,6 +254,8 @@ pub fn run() {
             agenthub_plugin_workbuddy::checkin::wb_checkin_claim,
             agenthub_plugin_workbuddy::checkin::wb_checkin_auto_get,
             agenthub_plugin_workbuddy::checkin::wb_checkin_auto_set,
+            agenthub_plugin_workbuddy::schedule::wb_checkin_schedule_set,
+            agenthub_plugin_workbuddy::schedule::wb_checkin_schedule_status,
             agenthub_plugin_workbuddy::quota_wb::wb_credit_summary,
             agenthub_plugin_workbuddy::quota_wb::wb_credit_by_account,
             agenthub_plugin_workbuddy::quota_wb::wb_credit_set_total,
