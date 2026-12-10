@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { open as openFileDialog } from '@tauri-apps/plugin-dialog';
-import { agentChipClass, agentColor as agentColorOf } from '../agents';
+import { agentColor as agentColorOf } from '../agents';
 import * as echarts from 'echarts/core';
 import {
   GridComponent,
@@ -39,16 +47,23 @@ echarts.use([
 ]);
 
 type Granularity = 'day' | 'week' | 'month' | 'year' | 'all';
-type AgentFilter = 'all' | 'workbuddy' | 'zcode' | 'claude';
-/** 范围筛选：agent 维度 + 账号维度（account='all' 表示该 Agent 全部账号） */
-interface Scope {
-  agent: AgentFilter;
-  account: string;
+/** agent id（含社区自定义插件）；'all' 仅作展示色用，筛选态统一用数组 */
+type AgentFilter = string;
+/** 范围筛选：agent 维度 + 账号维度（空数组 = 全部，由 matchScope 解释） */
+export interface Scope {
+  agent: AgentFilter[];
+  account: string[];
 }
-const SCOPE_ALL: Scope = { agent: 'all', account: 'all' };
+const SCOPE_ALL: Scope = { agent: [], account: [] };
+/** 账户唯一键：agent + uid —— ZCode / Claude 单账号 account 均为 ''，仅用 uid 会串号 */
+const accountKey = (agent: string, account: string): string => `${agent}|${account}`;
+const parseAccountKey = (key: string): [string, string] => {
+  const i = key.indexOf('|');
+  return [key.slice(0, i), key.slice(i + 1)];
+};
 const matchScope = (agent: string, account: string, s: Scope): boolean =>
-  (s.agent === 'all' || agent === s.agent) && (s.account === 'all' || account === s.account);
-const scopeEq = (a: Scope, b: Scope): boolean => a.agent === b.agent && a.account === b.account;
+  (s.agent.length === 0 || s.agent.includes(agent)) &&
+  (s.account.length === 0 || s.account.includes(accountKey(agent, account)));
 
 const AGENT_LABEL: Record<string, string> = { zcode: 'ZCode', workbuddy: 'WorkBuddy', claude: 'Claude Code' };
 /** 双 Agent 身份色：读 Plugin 岛可配置色（自定义优先，回落注册表默认）；汇总 = 主绿 */
@@ -268,7 +283,13 @@ let dataCache: UsageCacheShape | null = loadPersisted();
  * 右 = 该周期的调用曲线（日=24h / 周=按天 / 月=按天 / 年=按月）。
  * hover 显示 agent-model 消耗明细 + Agent 范围筛选 + Agent 三开关。
  */
-export function UsagePage() {
+export function UsagePage({
+  scope,
+  onScopeChange,
+}: {
+  scope: Scope;
+  onScopeChange: Dispatch<SetStateAction<Scope>>;
+}) {
   const [granularity, setGranularity] = useState<Granularity>('day');
   const [dayYm, setDayYm] = useState(todayYm()); // 日视图当前月
   const [monY, setMonY] = useState(new Date().getFullYear()); // 月视图当前年
@@ -277,7 +298,6 @@ export function UsagePage() {
   const [weekStart, setWeekStart] = useState<string>(mondayOf(todayStr())); // 周视图选中的周（周一）
   const [weekYm, setWeekYm] = useState<string>(todayYm()); // 周视图当前月（周卡列表所在月）
   const [yearSel, setYearSel] = useState(new Date().getFullYear()); // 年视图选中的年
-  const [scope, setScope] = useState<Scope>(SCOPE_ALL);
   const [accounts, setAccounts] = useState<UsageAccount[]>([]);
   const [slotLabels, setSlotLabels] = useState<Record<string, string>>({});
   const [matrix, setMatrix] = useState<MatrixCell[] | null>(null);
@@ -439,13 +459,46 @@ export function UsagePage() {
     [slotLabels],
   );
 
+  /** 账户键（agent|uid）→ 展示文案 */
+  const labelOfAccount = useCallback(
+    (key: string): string => {
+      const [agent, account] = parseAccountKey(key);
+      return accountLabel(agent, account);
+    },
+    [accountLabel],
+  );
+
   /** 当前范围的显示名 */
   const scopeLabel =
-    scope.account !== 'all'
-      ? accountLabel(scope.agent, scope.account)
-      : scope.agent === 'all'
+    scope.account.length > 0
+      ? scope.account.length === 1
+        ? labelOfAccount(scope.account[0])
+        : `已选 ${scope.account.length} 账户`
+      : scope.agent.length === 0
         ? '全部 Agent'
-        : AGENT_LABEL[scope.agent] ?? scope.agent;
+        : scope.agent.length === 1
+          ? AGENT_LABEL[scope.agent[0]] ?? scope.agent[0]
+          : `已选 ${scope.agent.length} 个 Agent`;
+
+  /** 账户复选行数据：只显示已选 agent 的账户，全选（未选）态显示全部 */
+  const shownAccounts = useMemo(
+    () => (scope.agent.length === 0 ? accounts : accounts.filter((a) => scope.agent.includes(a.agent))),
+    [accounts, scope.agent],
+  );
+
+  /** 勾选/取消账户（用 agent|uid 唯一键，空选 = 全部账户，由 matchScope 解释） */
+  const toggleAccount = useCallback(
+    (agent: string, account: string) => {
+      const key = accountKey(agent, account);
+      onScopeChange((prev) => ({
+        ...prev,
+        account: prev.account.includes(key)
+          ? prev.account.filter((x) => x !== key)
+          : [...prev.account, key],
+      }));
+    },
+    [onScopeChange],
+  );
 
   // agent 过滤后的聚合
   const filtered = useMemo(() => {
@@ -572,9 +625,13 @@ export function UsagePage() {
   // ── 右栏曲线（echarts）：周=按天 / 月=按天 / 年=按月；日视图用 24h DayCurve，不经这里 ──
   const chartRef = useEChart(() => {
     const c = themeColors();
-    const agents = scope.agent === 'all' ? agentIds : [scope.agent];
+    const agents = scope.agent.length === 0 ? agentIds : scope.agent;
     const seriesName = (a: string) =>
-      scope.account !== 'all' ? accountLabel(a, scope.account) : (AGENT_LABEL[a] ?? a);
+      scope.account.length > 0
+        ? scope.account.length === 1
+          ? accountLabel(...parseAccountKey(scope.account[0]))
+          : `${AGENT_LABEL[a] ?? a}（${scope.account.length} 账户）`
+        : AGENT_LABEL[a] ?? a;
     let cats: string[] = [];
     let seriesData: Record<string, number[]> = {};
     let title = '';
@@ -600,7 +657,7 @@ export function UsagePage() {
         const b = buckets.get(k);
         if (!b) return 0;
         return b.details
-          .filter((x) => x.agent === a && (scope.account === 'all' || x.account === scope.account))
+          .filter((x) => x.agent === a && (scope.account.length === 0 || scope.account.includes(accountKey(a, x.account))))
           .reduce((s, x) => s + x.tokens, 0);
       });
     }
@@ -675,6 +732,49 @@ export function UsagePage() {
 
   return (
     <div>
+      {/* 账户复选行：紧贴顶部卡片下方、位于「用量分析」标题之上；勾选即筛选账户，空选=全部 */}
+      <div className="card mb-3 flex items-center" style={{ padding: '10px 14px', gap: 10, flexWrap: 'wrap' }}>
+        <b style={{ fontSize: 12, color: 'var(--color-text-2)' }}>账户</b>
+        {shownAccounts.map((a) => {
+          const checked = scope.account.includes(accountKey(a.agent, a.account));
+          return (
+            <label
+              key={`${a.agent}|${a.account}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                cursor: 'pointer',
+                fontSize: 11.5,
+                color: checked ? 'var(--color-text)' : 'var(--color-text-3)',
+              }}
+              title={`${AGENT_LABEL[a.agent] ?? a.agent} · ${a.calls} 次调用`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggleAccount(a.agent, a.account)}
+                style={{ accentColor: agentColor(a.agent), cursor: 'pointer', margin: 0 }}
+              />
+              {accountLabel(a.agent, a.account)}
+            </label>
+          );
+        })}
+        {shownAccounts.length === 0 && (
+          <span style={{ fontSize: 11.5, color: 'var(--color-text-3)' }}>暂无账户数据</span>
+        )}
+        <span style={{ fontSize: 11, color: 'var(--color-text-3)' }}>不勾选 = 全部账户</span>
+        <span style={{ flex: 1 }} />
+        <button
+          className="btn gh"
+          style={{ fontSize: 11, padding: '3px 10px' }}
+          onClick={() => onScopeChange(SCOPE_ALL)}
+          title="清除卡片与账户筛选，回到全部 Agent / 全部账户"
+        >
+          汇总复位
+        </button>
+      </div>
+
       <PageHeader
         title="用量分析"
         sub="请求级真实 usage · 历史永久留存 ~/.agenthub（卸载 Agent 后仍可查）· 正文永不入库"
@@ -746,43 +846,6 @@ export function UsagePage() {
           <span className={refreshing ? 'spinning' : ''} style={{ display: 'inline-block' }}>↻</span> 刷新
         </button>
       </div>
-      <div className="mb-3 flex items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <b style={{ fontSize: 12, color: 'var(--color-text-2)' }}>范围</b>
-        {(
-          [
-            [{ agent: 'all', account: 'all' }, '汇总'],
-            ...agentIds.map((a) => [{ agent: a, account: 'all' }, `${AGENT_LABEL[a] ?? a} 汇总`]),
-          ] as [Scope, string][]
-        ).map(([v, label]) => (
-          <span
-            key={label}
-            className={`chip ${scopeEq(scope, v) ? agentChipClass(v.agent) : 'off'}`}
-            style={{ cursor: 'pointer', fontSize: 11.5, padding: '4px 12px' }}
-            onClick={() => setScope(v)}
-          >
-            {label}
-          </span>
-        ))}
-        {accounts.length > 0 && (
-          <span style={{ color: 'var(--color-border)', margin: '0 2px' }}>|</span>
-        )}
-        {accounts.map((a) => {
-          const s: Scope = { agent: a.agent as AgentFilter, account: a.account };
-          const active = scopeEq(scope, s);
-          return (
-            <span
-              key={`${a.agent}:${a.account}`}
-              className={`chip ${active ? agentChipClass(a.agent) : 'off'}`}
-              style={{ cursor: 'pointer', fontSize: 11.5, padding: '4px 12px' }}
-              title={`${AGENT_LABEL[a.agent] ?? a.agent} · ${a.calls} 次调用`}
-              onClick={() => setScope(s)}
-            >
-              {accountLabel(a.agent, a.account)}
-            </span>
-          );
-        })}
-      </div>
-
       {error && (
         <div
           style={{
@@ -864,7 +927,12 @@ export function UsagePage() {
                         border: isCur ? '1.5px solid var(--color-primary-strong)' : '1px solid var(--color-border)',
                       }}
                       title={detailText(b, scope)}
-                      onClick={() => setYearSel(Number(y))}
+                      onClick={() => {
+                        // 下钻：年卡 → 月视图，年份/月视图年同步到卡片年份（切回年视图保持一致）
+                        setMonY(Number(y));
+                        setYearSel(Number(y));
+                        setGranularity('month');
+                      }}
                     >
                       <div className="flex items-center justify-between">
                         <b style={{ fontSize: 14 }}>{y}</b>
@@ -927,7 +995,11 @@ export function UsagePage() {
                           border: isCur ? '1.5px solid var(--color-primary-strong)' : '1px solid var(--color-border)',
                         }}
                         title={`${mon.slice(5)} ~ ${shiftDate(mon, 6).slice(5)}`}
-                        onClick={() => setWeekStart(mon)}
+                        onClick={() => {
+                          // 下钻：周卡 → 日视图，时间切到该周（周一所在年-月）；切月联动 effect 会钳选中日
+                          setDayYm(mon.slice(0, 7));
+                          setGranularity('day');
+                        }}
                       >
                         <div className="flex items-center justify-between">
                           <b style={{ fontSize: 13 }}>
@@ -982,7 +1054,11 @@ export function UsagePage() {
                         borderColor: !isCur && b ? heatColor(b.tokens, maxOfMonth) : undefined,
                       }}
                       title={detailText(b, scope)}
-                      onClick={() => setSelMon(i + 1)}
+                      onClick={() => {
+                        // 下钻：月卡 → 日视图，时间同步到卡片对应年-月（切月联动 effect 会钳选中日）
+                        setDayYm(`${monY}-${String(i + 1).padStart(2, '0')}`);
+                        setGranularity('day');
+                      }}
                     >
                       <div className="flex items-center justify-between">
                         <b style={{ fontSize: 13 }}>{i + 1} 月</b>
@@ -1110,7 +1186,7 @@ function DayCurve({
   scope: Scope;
   accountLabel: (agent: string, account: string) => string;
 }) {
-  const byAccount = scope.account !== 'all';
+  const byAccount = scope.account.length > 0;
   const buckets = new Map<string, number[]>();
   for (const p of overview.curve) {
     if (!matchScope(p.agent, p.account, scope)) continue;
