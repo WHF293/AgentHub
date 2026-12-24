@@ -177,12 +177,11 @@ export function HelpPage() {
           {QUICK_STEPS.map((s, i) => (
             <div
               key={s.n}
-              className="hover-zoom"
+              className="hover-zoom ah-glass"
               style={{
                 position: 'relative', display: 'flex', alignItems: 'flex-start', gap: 16,
                 padding: '12px 14px', marginBottom: i < QUICK_STEPS.length - 1 ? 10 : 0,
                 borderRadius: 10, cursor: 'pointer',
-                background: 'var(--color-surface)', border: '1px solid var(--color-border)',
               }}
               onClick={() => setActive(s.page)}
             >
@@ -215,7 +214,7 @@ export function HelpPage() {
         {ISLANDS.map((it) => (
           <div
             key={it.page}
-            className="card hover-zoom"
+            className="card hover-zoom ah-glass"
             style={{ padding: '12px 14px', cursor: 'pointer' }}
             onClick={() => setActive(it.page)}
           >

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { NAV_ITEMS, useNavStore } from './stores/nav';
+import { useEnabledAgents } from './stores/plugins';
 import { useToastStore } from './stores/ui';
 import { TitleBar } from './common/components/TitleBar';
 import { LogoMark } from './common/components/LogoMark';
@@ -26,6 +27,65 @@ function ToastHost() {
       ))}
     </div>
   );
+}
+
+/**
+ * 侧栏滑动玻璃气泡：量测 [data-nav-active="1"] 的 offset 几何写入 thumb 位移样式。
+ * 独立组件承载几何 state，避免折叠动画期间 ResizeObserver 重测触发整页重渲染。
+ */
+function NavThumb({
+  navRef,
+  active,
+  collapsed,
+  lang,
+  plugins,
+}: {
+  navRef: RefObject<HTMLElement | null>;
+  active: string;
+  collapsed: boolean;
+  lang: string;
+  plugins: string[] | null;
+}) {
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const [thumbStyle, setThumbStyle] = useState<CSSProperties>({ opacity: 0 });
+  const measuredOnce = useRef(false);
+  const geomRef = useRef('');
+
+  useLayoutEffect(() => {
+    // 子组件的 layout effect 早于父级 navRef 挂载，优先从 thumb 自身父节点取 <nav>
+    const nav = thumbRef.current?.parentElement ?? navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const el = nav.querySelector<HTMLElement>('[data-nav-active="1"]');
+      if (!el) return;
+      const x = el.offsetLeft;
+      const y = el.offsetTop;
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      const key = `${x},${y},${width},${height}`;
+      if (geomRef.current === key) return;
+      geomRef.current = key;
+      setThumbStyle({
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width,
+        height,
+        transform: `translate(${x}px, ${y}px)`,
+        opacity: 1,
+        // 首次落位禁过渡，防止气泡从 (0,0) 飞入
+        transition: measuredOnce.current ? undefined : 'none',
+      });
+      measuredOnce.current = true;
+    };
+    measure();
+    // 折叠动画 / 窗口缩放 / 字体加载后兜底重测
+    const ro = new ResizeObserver(measure);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [active, collapsed, lang, plugins, navRef]);
+
+  return <span ref={thumbRef} className="ah-glass nav-thumb" style={thumbStyle} aria-hidden="true" />;
 }
 
 function CurrentPage() {
@@ -56,6 +116,8 @@ function CurrentPage() {
 
 export default function App() {
   const { active, setActive, lang } = useNavStore();
+  const plugins = useEnabledAgents();
+  const navRef = useRef<HTMLElement>(null);
   // 侧栏收起态（持久化）：收起只显示 icon，hover 浮出文案
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('agenthub.sidebarCollapsed') === '1',
@@ -92,7 +154,14 @@ export default function App() {
               AgentHub
             </span>
           </div>
-          <nav>
+          <nav ref={navRef}>
+            <NavThumb
+              navRef={navRef}
+              active={active}
+              collapsed={collapsed}
+              lang={lang}
+              plugins={plugins}
+            />
             {NAV_ITEMS.map((item) => {
               const label = lang === 'zh' ? item.labelZh : item.label;
               return (
@@ -100,6 +169,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   className={`nv${active === item.id ? ' on' : ''}`}
+                  data-nav-active={active === item.id ? '1' : undefined}
                   data-label={label}
                   title={label}
                   onClick={() => setActive(item.id)}

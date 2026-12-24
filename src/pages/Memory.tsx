@@ -28,6 +28,7 @@ import {
   type VaultStatus,
 } from '../api';
 import { PageHeader } from '../common/components/PageHeader';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 import { LogoMark } from '../common/components/LogoMark';
 import { MarkdownView } from '../common/components/MarkdownView';
 import { toast } from '../stores/ui';
@@ -1486,23 +1487,16 @@ export function MemoryPage() {
     <div>
       <PageHeader title="Memory" sub="全局记忆（用户级）+ 知识库（跨项目踩坑库，不注入按需检索）+ 项目记忆 .ai/ 浏览管理（init/蒸馏由 memory-bridge skill 执行）+ 跨 agent 会话检索" />
       <div className="mb-3 flex items-center" style={{ gap: 8 }}>
-        {(
-          [
-            ['global', '全局记忆'],
-            ['knowledge', '知识库'],
-            ['project', '项目记忆（.ai）'],
-            ['search', '会话检索'],
-          ] as [Tab, string][]
-        ).map(([v, label]) => (
-          <span
-            key={v}
-            className={`chip ${tab === v ? 'ok' : 'off'}`}
-            style={{ cursor: 'pointer', fontSize: 12, padding: '5px 14px' }}
-            onClick={() => setTab(v)}
-          >
-            {label}
-          </span>
-        ))}
+        <SlidingButtonGroup
+          options={[
+            { value: 'global', label: '全局记忆' },
+            { value: 'knowledge', label: '知识库' },
+            { value: 'project', label: '项目记忆（.ai）' },
+            { value: 'search', label: '会话检索' },
+          ]}
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+        />
       </div>
       {tab === 'global' ? (
         <GlobalMemory />

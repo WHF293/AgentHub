@@ -48,6 +48,7 @@ import {
   type ZcodeSwitchReport,
 } from '../api';
 import { PageHeader } from '../common/components/PageHeader';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 import { ConfirmDialog, InputDialog } from '../common/components/ConfirmDialog';
 import { toast } from '../stores/ui';
 import { isAgentEnabled, useEnabledAgents } from '../stores/plugins';
@@ -1295,21 +1296,14 @@ export function AccountsPage() {
       {/* tab 顺序：Desktop 在前，CLI 在后（默认选中 Desktop）。面板用 display 切换而非条件渲染，
           避免卸载 CliSection / 桌面分组导致各自的轮询与刷新状态丢失。 */}
       <div className="mb-3 flex items-center" style={{ gap: 8 }}>
-        {(
-          [
-            ['desktop', 'Desktop'],
-            ['cli', 'CLI'],
-          ] as [AccountTab, string][]
-        ).map(([v, label]) => (
-          <span
-            key={v}
-            className={`chip ${tab === v ? 'ok' : 'off'}`}
-            style={{ cursor: 'pointer', fontSize: 12, padding: '5px 14px' }}
-            onClick={() => setTab(v)}
-          >
-            {label}
-          </span>
-        ))}
+        <SlidingButtonGroup
+          options={[
+            { value: 'desktop', label: 'Desktop' },
+            { value: 'cli', label: 'CLI' },
+          ]}
+          value={tab}
+          onChange={(v) => setTab(v as AccountTab)}
+        />
       </div>
 
       {/* ═══ Desktop 面板：WorkBuddy 多号槽位 + 流量卡号 + ZCode ═══ */}
@@ -1352,7 +1346,7 @@ export function AccountsPage() {
           {credit && credit.monthly_total > 0 ? '修改总额度' : '设置每月总额度'}
         </button>
         <span
-          className={autoCheckin ? 'chip wb' : 'chip off'}
+          className={`chip act${autoCheckin ? ' ah-glass--wb' : ' glass'}`}
           style={{ cursor: 'pointer', userSelect: 'none' }}
           title="AgentHub 启动时自动为全部 WB 账号领取每日积分（接口幂等，不会多领）"
           onClick={() => void toggleAutoCheckin()}
@@ -1361,7 +1355,7 @@ export function AccountsPage() {
         </span>
         {/* 每日定时领取：Windows 计划任务每日 HH:MM 执行 agenthub.exe --checkin，AgentHub 无需运行 */}
         <span
-          className={schedOn ? 'chip wb' : 'chip off'}
+          className={`chip act${schedOn ? ' ah-glass--wb' : ' glass'}`}
           style={{ cursor: schedBusy ? 'wait' : 'pointer', userSelect: 'none' }}
           title={
             schedOn
@@ -1391,7 +1385,7 @@ export function AccountsPage() {
         />
         {wbSlots.length > 1 && (
           <span
-            className="chip off"
+            className="chip glass"
             style={{ cursor: 'pointer', userSelect: 'none' }}
             onClick={() => setWbOpen((o) => !o)}
           >
@@ -1456,7 +1450,7 @@ export function AccountsPage() {
         </button>
         {zcSlots.length > 1 && (
           <span
-            className="chip off"
+            className="chip glass"
             style={{ cursor: 'pointer', userSelect: 'none' }}
             onClick={() => setZcOpen((o) => !o)}
           >
@@ -1755,11 +1749,9 @@ export function AccountsPage() {
                       return (
                         <div
                           key={t.uid}
-                          className="flex items-center"
+                          className={`flex items-center ah-glass${on ? ' ah-glass--primary' : ''}`}
                           style={{
                             gap: 8, padding: '8px 10px', borderRadius: 10, fontSize: 11.5,
-                            border: `1px solid ${on ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                            background: on ? 'color-mix(in srgb, var(--color-primary) 6%, transparent)' : 'var(--color-surface)',
                             cursor: 'pointer',
                           }}
                           onClick={() => setCopyTargets((prev) => (on ? prev.filter((x) => x !== t.uid) : [...prev, t.uid]))}

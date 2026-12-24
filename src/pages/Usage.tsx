@@ -32,6 +32,7 @@ import {
   type UsageOverview,
 } from '../api';
 import { PageHeader } from '../common/components/PageHeader';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 import { useThemeStore } from '../stores/theme';
 
 // ECharts 按需导入
@@ -703,16 +704,13 @@ export function UsagePage({
     } satisfies echarts.EChartsCoreOption;
   }, [granularity, filtered, monY, selMon, weekStart, yearSel, scope, accountLabel, agentIds]);
 
-  const granularityChip = (g: Granularity, label: string) => (
-    <span
-      key={g}
-      className={`chip ${granularity === g ? 'ok' : 'off'}`}
-      style={{ cursor: 'pointer', fontSize: 12, padding: '4px 14px' }}
-      onClick={() => setGranularity(g)}
-    >
-      {label}
-    </span>
-  );
+  const granularityOptions: readonly { value: Granularity; label: string }[] = [
+    { value: 'day', label: '日' },
+    { value: 'week', label: '周' },
+    { value: 'month', label: '月' },
+    { value: 'year', label: '年' },
+    { value: 'all', label: '全部' },
+  ];
 
   const navLabel =
     granularity === 'day'
@@ -801,11 +799,11 @@ export function UsagePage({
       {/* 控制行：粒度 + 导航 + 视图切换 + Agent */}
       <div className="mb-3 flex items-center" style={{ gap: 8, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 12, color: 'var(--color-text-2)' }}>粒度</b>
-        {granularityChip('day', '日')}
-        {granularityChip('week', '周')}
-        {granularityChip('month', '月')}
-        {granularityChip('year', '年')}
-        {granularityChip('all', '全部')}
+        <SlidingButtonGroup
+          options={granularityOptions}
+          value={granularity}
+          onChange={(g) => setGranularity(g as Granularity)}
+        />
         {granularity !== 'all' && (
           <>
             <button className="btn gh" style={{ fontSize: 11, padding: '3px 10px' }} onClick={() => navShift(-1)}>

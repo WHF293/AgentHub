@@ -15,6 +15,7 @@ import {
 } from '../api';
 import { PageHeader } from '../common/components/PageHeader';
 import { ConfirmDialog, InputDialog } from '../common/components/ConfirmDialog';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 import { isAgentEnabled, useEnabledAgents } from '../stores/plugins';
 
 const field: React.CSSProperties = {
@@ -175,18 +176,13 @@ function ProviderModal({
         {/* 供应商预设 chips（仅预填，不影响已填内容） */}
         <div style={{ marginTop: 12 }}>
           <div style={label}>供应商</div>
-          <div className="flex" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {PRESETS.map((preset) => (
-              <span
-                key={preset.key}
-                className={`chip ${presetKey === preset.key ? 'ok' : 'off'}`}
-                style={{ cursor: 'pointer' }}
-                onClick={() => applyPreset(preset.key)}
-              >
-                {preset.label}
-              </span>
-            ))}
-          </div>
+          <SlidingButtonGroup
+            size="sm"
+            wrap
+            options={PRESETS.map((preset) => ({ value: preset.key, label: preset.label }))}
+            value={presetKey}
+            onChange={(k) => applyPreset(k)}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-2.5" style={{ marginTop: 10 }}>
@@ -215,7 +211,7 @@ function ProviderModal({
             </div>
             <div className="flex" style={{ gap: 6 }}>
               <span
-                className={`chip ${dispZc ? 'ok' : 'off'}`}
+                className={`chip ${dispZc ? 'act ah-glass--zcode' : 'glass'}`}
                 style={{ cursor: 'pointer', fontSize: 12, padding: '4px 14px' }}
                 title="写入 ZCode v2/config.json（模型岛列表与 ZCode 模型选择器可见）"
                 onClick={() => setDispZc(!dispZc)}
@@ -223,7 +219,7 @@ function ProviderModal({
                 {dispZc ? '✓ ' : ''}ZCode
               </span>
               <span
-                className={`chip ${dispWb ? 'ok' : 'off'}`}
+                className={`chip ${dispWb ? 'act ah-glass--wb' : 'glass'}`}
                 style={{
                   cursor: kind === 'anthropic' ? 'not-allowed' : 'pointer',
                   fontSize: 12,
@@ -801,7 +797,7 @@ export function ModelsPage() {
                     <span className="chip off" title="WB 自定义模型仅支持 OpenAI 兼容接入点，anthropic 型不写穿">WB·—</span>
                   ))}
                 <span className="chip off">Key{p.has_api_key ? '已配置' : '未配置'}</span>
-                <span className="chip warn" style={{ cursor: 'pointer' }} onClick={() => setDefault(p)}>设默认</span>
+                <span className="chip glass warn" style={{ cursor: 'pointer' }} onClick={() => setDefault(p)}>设默认</span>
               </div>
             </div>
           );

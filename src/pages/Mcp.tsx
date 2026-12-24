@@ -14,6 +14,7 @@ import {
 import { agentChipClass, agentMeta } from '../agents';
 import { PageHeader } from '../common/components/PageHeader';
 import { ConfirmDialog } from '../common/components/ConfirmDialog';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 
 const STATUS_TEXT: Record<string, string> = {
   ok: '✓',
@@ -252,16 +253,15 @@ function ServerModal({
         <div className="flex items-center" style={{ gap: 8 }}>
           <b style={{ fontSize: 14 }}>{initial ? `编辑 · ${initial.name}` : '新增 MCP Server'}</b>
           <span style={{ flex: 1 }} />
-          {(['form', 'json'] as const).map((m) => (
-            <span
-              key={m}
-              className={`chip ${mode === m ? 'ok' : 'off'}`}
-              style={{ cursor: 'pointer', fontSize: 11 }}
-              onClick={() => setMode(m)}
-            >
-              {m === 'form' ? '表单' : 'JSON'}
-            </span>
-          ))}
+          <SlidingButtonGroup
+            size="sm"
+            options={[
+              { value: 'form', label: '表单' },
+              { value: 'json', label: 'JSON' },
+            ]}
+            value={mode}
+            onChange={(m) => setMode(m as 'form' | 'json')}
+          />
         </div>
         {mode === 'form' && (
         <div className="grid grid-cols-2 gap-2.5" style={{ marginTop: 12 }}>
@@ -574,13 +574,13 @@ export function McpPage() {
                   );
                 })}
                 <span
-                  className="chip off"
+                  className="chip glass"
                   style={{ cursor: 'pointer' }}
                   onClick={() => setEditing(item)}
                 >
                   编辑
                 </span>
-                <span className="chip err" style={{ cursor: 'pointer' }} onClick={() => remove(item)}>
+                <span className="chip glass err" style={{ cursor: 'pointer' }} onClick={() => remove(item)}>
                   删除
                 </span>
               </div>

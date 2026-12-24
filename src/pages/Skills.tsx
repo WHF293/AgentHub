@@ -21,6 +21,7 @@ import {
 } from '../api';
 import { agentChipClass } from '../agents';
 import { PageHeader } from '../common/components/PageHeader';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 import { ConfirmDialog } from '../common/components/ConfirmDialog';
 
 type SkillView = 'installed' | 'missing' | 'all';
@@ -62,7 +63,7 @@ function StatusChip({
   const cls = status === 'linked' && agent ? agentChipClass(agent) : STATUS_CHIP[status];
   return (
     <span
-      className={`chip ${cls}`}
+      className={`chip ${cls}${onClick ? ' glass' : ''}`}
       style={onClick ? { cursor: 'pointer' } : undefined}
       title={title}
       onClick={onClick}
@@ -206,7 +207,7 @@ function SkillCard({
           </span>
         )}
         <span
-          className="chip off"
+          className="chip glass"
           style={{ cursor: 'pointer' }}
           title="打包为 zip（含子目录），分发给未使用 AgentHub 的用户"
           onClick={() => onExport(item.name)}
@@ -214,7 +215,7 @@ function SkillCard({
           ⇩ 导出
         </span>
         <span
-          className="chip err"
+          className="chip glass err"
           style={{ cursor: 'pointer' }}
           title={item.builtin ? '删除后下次启动 AgentHub 会自动恢复内置 skill' : undefined}
           onClick={() => onDelete(item)}
@@ -601,22 +602,16 @@ export function SkillsPage() {
             outline: 'none',
           }}
         />
-        {(
-          [
-            ['installed', `已安装（${items?.length ?? '…'}）`],
-            ['missing', `未安装${market ? `（${market.skills.filter((s) => !s.installed).length}）` : ''}`],
-            ['all', '全部'],
-          ] as [SkillView, string][]
-        ).map(([v, label]) => (
-          <span
-            key={v}
-            className={`chip ${view === v ? 'ok' : 'off'}`}
-            style={{ cursor: 'pointer', fontSize: 11.5, padding: '4px 12px' }}
-            onClick={() => setView(v)}
-          >
-            {label}
-          </span>
-        ))}
+        <SlidingButtonGroup
+          size="sm"
+          options={[
+            { value: 'installed', label: `已安装（${items?.length ?? '…'}）` },
+            { value: 'missing', label: `未安装${market ? `（${market.skills.filter((s) => !s.installed).length}）` : ''}` },
+            { value: 'all', label: '全部' },
+          ]}
+          value={view}
+          onChange={(v) => setView(v as SkillView)}
+        />
         <span style={{ flex: 1 }} />
         {message && <span className="chip ok">{message}</span>}
         {pendingCount > 0 && (
@@ -677,13 +672,13 @@ export function SkillsPage() {
             「{exported.name}」已导出：{exported.path}
           </span>
           <span
-            className="chip ok"
+            className="chip act ah-glass--primary"
             style={{ cursor: 'pointer', flex: 'none' }}
             onClick={() => void revealPath(exported.path)}
           >
             打开文件夹
           </span>
-          <span className="chip off" style={{ cursor: 'pointer', flex: 'none' }} onClick={() => setExported(null)}>
+          <span className="chip glass" style={{ cursor: 'pointer', flex: 'none' }} onClick={() => setExported(null)}>
             ✕
           </span>
         </div>

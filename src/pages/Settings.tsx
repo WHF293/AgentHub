@@ -4,6 +4,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { recentOpLog, updateProxyGet, updateProxySet, unbindStatus, unbindRun, unbindReclaim, type OpLogRow, type UnbindReport } from '../api';
 import { getDefaultPage, setDefaultPage, useNavStore, type DefaultPage, type UiLang } from '../stores/nav';
 import { PageHeader } from '../common/components/PageHeader';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
+import {
+  GLASS_OPACITY_DEFAULT,
+  GLASS_OPACITY_MAX,
+  GLASS_OPACITY_MIN,
+  GLASS_OPACITY_STEP,
+} from '../common/glass';
 import { useThemeStore, type ThemeMode } from '../stores/theme';
 import { toast } from '../stores/ui';
 
@@ -11,7 +18,8 @@ const CLOSE_TO_TRAY_KEY = 'agenthub.closeToTray';
 
 /** M8 设置岛：主题 / 侧边栏语言 / 开机自启 / 关闭到托盘 / 最近操作 */
 export function SettingsPage() {
-  const { mode, resolved, setMode } = useThemeStore();
+  const { mode, resolved, setMode, glassOpacity, glassHighlight, setGlassOpacity, setGlassHighlight } =
+    useThemeStore();
   const { lang, setLang } = useNavStore();
   const [autostart, setAutostart] = useState(true);
   const [closeToTray, setCloseToTray] = useState<boolean>(
@@ -143,16 +151,57 @@ export function SettingsPage() {
             <div className="nm">主题</div>
             <div className="ds">CSS variables 双主题 · 当前{resolved === 'dark' ? '深色' : '浅色'}</div>
           </div>
-          {modes.map(([m, label]) => (
-            <span
-              key={m}
-              className={`chip ${mode === m ? 'ok' : 'off'}`}
-              style={{ cursor: 'pointer' }}
-              onClick={() => setMode(m)}
-            >
-              {label}
-            </span>
-          ))}
+          <SlidingButtonGroup
+            size="sm"
+            options={modes.map(([m, label]) => ({ value: m, label }))}
+            value={mode}
+            onChange={(m) => setMode(m as ThemeMode)}
+          />
+        </div>
+        <div className="li">
+          <div className="ic">◈</div>
+          <div className="grow">
+            <div className="nm">玻璃透明度</div>
+            <div className="ds">调节全站玻璃控件底色浓度（亮/暗双主题共用，自动持久化）</div>
+          </div>
+          <input
+            type="range"
+            min={GLASS_OPACITY_MIN}
+            max={GLASS_OPACITY_MAX}
+            step={GLASS_OPACITY_STEP}
+            value={glassOpacity}
+            style={{ width: 140, accentColor: 'var(--color-primary)' }}
+            onChange={(e) => setGlassOpacity(Number(e.target.value))}
+          />
+          <span
+            className="w-11"
+            style={{
+              textAlign: 'right',
+              fontSize: 11.5,
+              fontFamily: 'Consolas, monospace',
+              color: 'var(--color-text-2)',
+            }}
+          >
+            {Math.round(glassOpacity * 100)}%
+          </span>
+          <button
+            className="btn gh"
+            disabled={glassOpacity === GLASS_OPACITY_DEFAULT}
+            onClick={() => setGlassOpacity(GLASS_OPACITY_DEFAULT)}
+          >
+            默认
+          </button>
+        </div>
+        <div className="li">
+          <div className="ic">✧</div>
+          <div className="grow">
+            <div className="nm">玻璃高光带</div>
+            <div className="ds">斜向高光渐变（关闭后仅留半透明底 + 描边 + 磨砂）</div>
+          </div>
+          <span
+            className={`sw${glassHighlight ? ' on' : ''}`}
+            onClick={() => setGlassHighlight(!glassHighlight)}
+          />
         </div>
         <div className="li">
           <div className="ic">文</div>
@@ -160,24 +209,18 @@ export function SettingsPage() {
             <div className="nm">侧边栏语言</div>
             <div className="ds">切换侧边栏八个功能岛的中英文显示（即时生效，本地持久化）</div>
           </div>
-          {(
-            [
-              ['en', 'English'],
-              ['zh', '中文'],
-            ] as [UiLang, string][]
-          ).map(([v, label]) => (
-            <span
-              key={v}
-              className={`chip ${lang === v ? 'ok' : 'off'}`}
-              style={{ cursor: 'pointer' }}
-              onClick={() => {
-                setLang(v);
-                toast(v === 'zh' ? '侧边栏已切换为中文' : 'Sidebar switched to English');
-              }}
-            >
-              {label}
-            </span>
-          ))}
+          <SlidingButtonGroup
+            size="sm"
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'zh', label: '中文' },
+            ]}
+            value={lang}
+            onChange={(v) => {
+              setLang(v as UiLang);
+              toast(v === 'zh' ? '侧边栏已切换为中文' : 'Sidebar switched to English');
+            }}
+          />
         </div>
         <div className="li">
           <div className="ic">⌂</div>
@@ -187,26 +230,19 @@ export function SettingsPage() {
               启动 AgentHub 时默认显示的岛（例外：首次安装默认打开顶栏 ❔「使用说明」页，方便快速上手）
             </div>
           </div>
-          {(
-            [
-              ['dashboard', 'Usage 用量'],
-              ['accounts', 'Account 账号'],
-            ] as [DefaultPage, string][]
-          ).map(([v, label]) => (
-            <span
-              key={v}
-              className={`chip ${defaultPage === v ? 'ok' : 'off'}`}
-              style={{ cursor: 'pointer' }}
-              title={`下次启动默认打开 ${label}`}
-              onClick={() => {
-                setDefaultPageState(v);
-                setDefaultPage(v);
-                toast(`已设置：下次启动默认打开 ${label}`);
-              }}
-            >
-              {label}
-            </span>
-          ))}
+          <SlidingButtonGroup
+            size="sm"
+            options={[
+              { value: 'dashboard', label: 'Usage 用量', title: '下次启动默认打开 Usage 用量' },
+              { value: 'accounts', label: 'Account 账号', title: '下次启动默认打开 Account 账号' },
+            ]}
+            value={defaultPage}
+            onChange={(v) => {
+              setDefaultPageState(v as DefaultPage);
+              setDefaultPage(v as DefaultPage);
+              toast(`已设置：下次启动默认打开 ${v === 'dashboard' ? 'Usage 用量' : 'Account 账号'}`);
+            }}
+          />
         </div>
         <div className="li">
           <div className="ic">▲</div>

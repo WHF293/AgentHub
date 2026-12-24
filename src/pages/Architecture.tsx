@@ -6,6 +6,7 @@ import mcpArch from '../assets/arch/mcp.svg';
 import accountArch from '../assets/arch/account.svg';
 import modelsArch from '../assets/arch/models.svg';
 import memoryArch from '../assets/arch/memory.svg';
+import { SlidingButtonGroup } from '../common/components/SlidingButtonGroup';
 
 interface ArchSection {
   id: string;
@@ -127,18 +128,13 @@ export function ArchitecturePage() {
         </div>
 
         {/* 目录：点击直达对应卡片 */}
-        <div className="flex flex-wrap" style={{ gap: 8 }}>
-          {SECTIONS.map((s, i) => (
-            <span
-              key={s.id}
-              className={`chip ${i === index ? 'ok' : 'off'}`}
-              style={{ cursor: 'pointer', userSelect: 'none' }}
-              onClick={() => go(i)}
-            >
-              {shortTitle(s.title)}
-            </span>
-          ))}
-        </div>
+        <SlidingButtonGroup
+          size="sm"
+          wrap
+          options={SECTIONS.map((s, i) => ({ value: String(i), label: shortTitle(s.title) }))}
+          value={String(index)}
+          onChange={(v) => go(Number(v))}
+        />
       </div>
 
       {/* 横向轮播：左按钮 · 视口 · 右按钮 */}
