@@ -72,6 +72,16 @@ export const AGENTS: Record<string, AgentMeta> = {
     defaultColor: '#4285F4',
     chipClass: 'gemini',
   },
+  // DeepSeek Harness 插件（packages/dsh）：skills 整目录链 ~/.dsh/skills +
+  // ~/.dsh/mcp.json MCP + ~/.dsh/AGENTS.md 记忆
+  dsh: {
+    id: 'dsh',
+    name: 'DeepSeek Harness',
+    accentVar: 'var(--color-agent-dsh)',
+    colorVar: '--color-agent-dsh',
+    defaultColor: '#4D6BFE',
+    chipClass: 'dsh',
+  },
 };
 
 /** 按 id 取元信息；未注册的 agent（未来社区适配器）回落中性展示 */

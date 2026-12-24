@@ -12,6 +12,7 @@
   --color-agent-codex: #10a37f;
   --color-agent-trae: #e5484d;
   --color-agent-gemini: #4285f4;
+  --color-agent-dsh: #4d6bfe;
   /* 日历热力图 5 档（低 → 高）：蓝灰起步、绿色收顶 */
   --heat-0: #edf3f7;
   --heat-1: #d8eaf6;
@@ -41,6 +42,7 @@ body.dark {
   --color-agent-codex: #33b393;
   --color-agent-trae: #f06a70;
   --color-agent-gemini: #6e9ef7;
+  --color-agent-dsh: #6e8bff;
   --heat-0: #232b30;
   --heat-1: #1d3542;
   --heat-2: #1e5140;
@@ -144,6 +146,11 @@ body {
 .chip.gemini {
   background: color-mix(in srgb, var(--color-agent-gemini) 14%, transparent);
   color: var(--color-agent-gemini);
+}
+/* DeepSeek Harness 身份 chip：跟随可配置的 --color-agent-dsh（Plugin 岛可自定义） */
+.chip.dsh {
+  background: color-mix(in srgb, var(--color-agent-dsh) 14%, transparent);
+  color: var(--color-agent-dsh);
 }
 .btn {
   display: inline-flex;

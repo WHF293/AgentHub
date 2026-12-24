@@ -54,8 +54,8 @@ import { isAgentEnabled, useEnabledAgents } from '../stores/plugins';
 
 const mask = (s: string) => (s.length > 8 ? `${s.slice(0, 6)}…` : s || '—');
 
-/** 账户岛 tab：CLI 在前，Desktop 在后。两个面板始终挂载，切换只改 display，保留各分组刷新状态。 */
-type AccountTab = 'cli' | 'desktop';
+/** 账户岛 tab：Desktop 在前，CLI 在后。两个面板始终挂载，切换只改 display，保留各分组刷新状态。 */
+type AccountTab = 'desktop' | 'cli';
 
 /** 签到状态当日缓存（wb_checkin_status 逐账号拉起 WB 解密 + HTTP，秒级；先渲染缓存） */
 const CHECKIN_CACHE_KEY = 'agenthub.checkinCache.v1';
@@ -491,7 +491,7 @@ function CliSection({
 
 /** Account 岛 —— WorkBuddy / ZCode / CLI 分组：槽位切换 + WB 剩余积分 + ZCode 官方额度 */
 export function AccountsPage() {
-  const [tab, setTab] = useState<AccountTab>('cli');
+  const [tab, setTab] = useState<AccountTab>('desktop');
   // ── WorkBuddy ──
   const [data, setData] = useState<WbOverview | null>(null);
   const [report, setReport] = useState<SwitchReport | null>(null);
@@ -1292,13 +1292,13 @@ export function AccountsPage() {
         sub="登录态只做文件级复制永不读内容 · WB 剩余积分 = 每月总额度 − 本月已用（与账单同源）· ZCode 额度走官方接口"
       />
 
-      {/* tab 顺序：CLI 在前，Desktop 在后。面板用 display 切换而非条件渲染，
+      {/* tab 顺序：Desktop 在前，CLI 在后（默认选中 Desktop）。面板用 display 切换而非条件渲染，
           避免卸载 CliSection / 桌面分组导致各自的轮询与刷新状态丢失。 */}
       <div className="mb-3 flex items-center" style={{ gap: 8 }}>
         {(
           [
-            ['cli', 'CLI'],
             ['desktop', 'Desktop'],
+            ['cli', 'CLI'],
           ] as [AccountTab, string][]
         ).map(([v, label]) => (
           <span

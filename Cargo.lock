@@ -50,6 +50,7 @@ dependencies = [
  "agenthub-core",
  "agenthub-plugin-claude",
  "agenthub-plugin-codex",
+ "agenthub-plugin-dsh",
  "agenthub-plugin-gemini",
  "agenthub-plugin-trae",
  "agenthub-plugin-workbuddy",
@@ -94,6 +95,14 @@ dependencies = [
 
 [[package]]
 name = "agenthub-plugin-codex"
+version = "0.1.0"
+dependencies = [
+ "agenthub-core",
+ "serde_json",
+]
+
+[[package]]
+name = "agenthub-plugin-dsh"
 version = "0.1.0"
 dependencies = [
  "agenthub-core",

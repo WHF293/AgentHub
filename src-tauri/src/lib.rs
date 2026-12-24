@@ -18,13 +18,14 @@ use tauri::{
 };
 
 /// 插件注册表：顺序 = UI 展示与收编冲突取字段的优先级（先者优先）
-static PLUGINS: [&'static dyn AgentAdapter; 6] = [
+static PLUGINS: [&'static dyn AgentAdapter; 7] = [
     &agenthub_plugin_workbuddy::adapter::WORKBUDDY,
     &agenthub_plugin_zcode::adapter::ZCODE_ADAPTER,
     &agenthub_plugin_claude::adapter::CLAUDE_ADAPTER,
     &agenthub_plugin_codex::adapter::CODEX_ADAPTER,
     &agenthub_plugin_trae::adapter::TRAE_ADAPTER,
     &agenthub_plugin_gemini::adapter::GEMINI_ADAPTER,
+    &agenthub_plugin_dsh::adapter::DSH_ADAPTER,
 ];
 
 /// 组装层首行必须调用：core 各引擎（skills 迁移 / MCP / 用量 / memory）全部依赖注册表

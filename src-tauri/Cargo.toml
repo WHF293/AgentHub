@@ -20,6 +20,7 @@ agenthub-plugin-claude = { path = "../packages/claude" }
 agenthub-plugin-codex = { path = "../packages/codex" }
 agenthub-plugin-trae = { path = "../packages/trae" }
 agenthub-plugin-gemini = { path = "../packages/gemini" }
+agenthub-plugin-dsh = { path = "../packages/dsh" }
 tauri = { workspace = true, features = ["tray-icon"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
