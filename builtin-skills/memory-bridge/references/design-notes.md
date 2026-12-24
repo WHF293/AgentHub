@@ -21,6 +21,26 @@
   发现闲聊 / 问趋势时也会被注入修 bug 记忆）。常驻层只放角色定义 + 硬规则、经软链自动注入；
   知识层放跨项目经验、**永不建链**（建链即被自动注入，两层设计失效），靠常驻层检索指针块按需读取；
   知识层主题分类按用户职业自决（前端 / 测试 / 财务……），不硬编码分类。
+- 记忆条目支持**会话溯源**（2026-12-24 定版，动机：线上 bug 复盘需要回到当时的完整对话，
+  只看精简结论不够）。过闸门条目附溯源子行：一句对话主题必写（agent 自述比端的自动标题可靠、六端通用）；
+  会话 ID / jsonl 路径尽力记——Claude Code / Codex 用 mtime 最新法（`ls -t ... | head -1`），
+  同项目并行会话用特征文本 grep 验证；**不用 hooks 注入 session_id**（守零依赖口径）。
+  Antigravity 能精确溯源（2026-12-24 实机验证）：会话 ID 直接注入模型上下文 + 环境变量
+  `ANTIGRAVITY_CONVERSATION_ID`，transcript 在 `~/.gemini/antigravity/brain/<id>/.system_generated/logs/`
+  （transcript.jsonl 精简 / transcript_full.jsonl 完整），无并行冲突，还支持 `conversation://<id>` 跳转链接
+  与本地 ConversationService HTTP API。
+  ZCode / WorkBuddy 2026-12-24 实机验证均为**精确溯源**（本地全量对话，与 Claude Code / Codex / Antigravity 同档）：
+  ZCode 主账本 `~/.zcode/cli/db/db.sqlite` 的 `session` 表（`sess_<uuid>` + title/directory/time_updated）
+  与 `message`/`part` 全量对话，日志 `~/.zcode/cli/log/zcode-YYYY-MM-DD.jsonl` 带 `sessionId` 可快速定位；
+  WorkBuddy 索引 `~/.workbuddy/workbuddy.db` 的 `sessions` 表与
+  `~/.workbuddy/projects/<项目slug>/<sessionId>.jsonl`（每行带 sessionId，文件名即 UUID）——
+  官方文档口径未覆盖本地存储，但实机数据在，无需降级只写主题。
+  注：ZCode「Memory（自动提炼事实）不可查看/清除」指其自动记忆层，与本地会话记录是两回事。
+  Trae 实测（2026-12-24）：本地记忆可读，`~/.trae-cn/memory/projects/<slug>/<YYYYMMDD>/session_memory_<24位hex>.jsonl`
+  每会话一文件（intent / actions / outcome / learned 蒸馏摘要，非完整对话原文；完整对话走云端）——
+  溯源档位为「可溯源到蒸馏摘要」，六端中唯一因完整对话走云端而低一档。
+  溯源只进正文不进索引（索引三要素预算不变）；会话文件受清理策略影响会腐化、仅本机有效
+  （与 `.ai/` 不进 Git 定位一致），断了靠主题 + 时间戳兜底；consolidate 的 Dreaming 顺带回填缺失溯源。
 
 ## 对六端记忆机制的适配结论（2026-12-01 检索定版）
 

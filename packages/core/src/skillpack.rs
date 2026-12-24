@@ -60,6 +60,20 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
                 )),
             ),
             (
+                "references/memory-index-spec.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/memory-index-spec.md"
+                )),
+            ),
+            (
+                "references/session-tracing.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/session-tracing.md"
+                )),
+            ),
+            (
                 "references/takeover-native-memory.md",
                 include_str!(concat!(
                     env!("CARGO_MANIFEST_DIR"),
@@ -73,6 +87,20 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
                     "/../../builtin-skills/memory-bridge/references/unify-global-memory.md"
                 )),
             ),
+            (
+                "references/workflow-global.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/workflow-global.md"
+                )),
+            ),
+            (
+                "references/workflow-project.md",
+                include_str!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../builtin-skills/memory-bridge/references/workflow-project.md"
+                )),
+            ),
         ],
     ),
 ];
@@ -80,7 +108,7 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
 /// 内置 skill 版本表：skill 内容变更时 +1。启动时与 app_settings `skillpack.<name>.version`
 /// 比对，已装版本更低（含老安装无版本记录，视为 0）则**备份后覆盖升级**——
 /// 这是 skill 更新到达已装机器的唯一通道（v0.9 起取代「缺才写、永不覆盖」）。
-const BUILTIN_VERSIONS: &[(&str, u32)] = &[("memory-bridge", 3)];
+const BUILTIN_VERSIONS: &[(&str, u32)] = &[("memory-bridge", 4)];
 
 fn builtin_version(name: &str) -> u32 {
     BUILTIN_VERSIONS
