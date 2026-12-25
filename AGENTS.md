@@ -129,6 +129,8 @@ packages/gemini/        agenthub-plugin-gemini：adapter.rs（~/.gemini/skills �
 packages/dsh/           agenthub-plugin-dsh：adapter.rs（DeepSeek Harness；$DSH_HOME 默认 ~/.dsh，
                         skills 整目录链 + ~/.dsh/mcp.json mcpServers（stdio/streamableHttp）
                         + ~/.dsh/AGENTS.md 记忆）
+packages/codebuddy/     agenthub-plugin-codebuddy：adapter.rs（CodeBuddy Code CLI；skills 整目录链
+                        ~/.codebuddy/skills → ~/.agenthub/skills；MCP/记忆/用量待接）
 src-tauri/              agenthub 壳：tauri 窗口/托盘/单实例/自启 + PLUGINS 注册（init_plugins
                         首行必调）+ generate_handler 跨 crate 命令装配 + bridge.rs（providers 域
                         ZCode×WB 跨插件编排桥；Key 只在 Rust 层流转）

@@ -13,6 +13,7 @@
   --color-agent-trae: #e5484d;
   --color-agent-gemini: #4285f4;
   --color-agent-dsh: #4d6bfe;
+  --color-agent-codebuddy: #7c5cff;
   /* 日历热力图 5 档（低 → 高）：蓝灰起步、绿色收顶 */
   --heat-0: #edf3f7;
   --heat-1: #d8eaf6;
@@ -43,6 +44,7 @@ body.dark {
   --color-agent-trae: #f06a70;
   --color-agent-gemini: #6e9ef7;
   --color-agent-dsh: #6e8bff;
+  --color-agent-codebuddy: #9b85ff;
   --heat-0: #232b30;
   --heat-1: #1d3542;
   --heat-2: #1e5140;
@@ -151,6 +153,11 @@ body {
 .chip.dsh {
   background: color-mix(in srgb, var(--color-agent-dsh) 14%, transparent);
   color: var(--color-agent-dsh);
+}
+/* CodeBuddy CLI 身份 chip：跟随可配置的 --color-agent-codebuddy（Plugin 岛可自定义） */
+.chip.codebuddy {
+  background: color-mix(in srgb, var(--color-agent-codebuddy) 14%, transparent);
+  color: var(--color-agent-codebuddy);
 }
 .btn {
   display: inline-flex;

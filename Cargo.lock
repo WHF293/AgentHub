@@ -49,6 +49,7 @@ version = "0.1.0"
 dependencies = [
  "agenthub-core",
  "agenthub-plugin-claude",
+ "agenthub-plugin-codebuddy",
  "agenthub-plugin-codex",
  "agenthub-plugin-dsh",
  "agenthub-plugin-gemini",
@@ -91,6 +92,14 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri",
+]
+
+[[package]]
+name = "agenthub-plugin-codebuddy"
+version = "0.1.0"
+dependencies = [
+ "agenthub-core",
+ "serde_json",
 ]
 
 [[package]]

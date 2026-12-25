@@ -82,6 +82,16 @@ export const AGENTS: Record<string, AgentMeta> = {
     defaultColor: '#4D6BFE',
     chipClass: 'dsh',
   },
+  // CodeBuddy CLI 插件（packages/codebuddy）：skills 整目录链 ~/.codebuddy/skills；
+  // MCP / 记忆 / 用量待接
+  codebuddy: {
+    id: 'codebuddy',
+    name: 'CodeBuddy CLI',
+    accentVar: 'var(--color-agent-codebuddy)',
+    colorVar: '--color-agent-codebuddy',
+    defaultColor: '#7C5CFF',
+    chipClass: 'codebuddy',
+  },
 };
 
 /** 按 id 取元信息；未注册的 agent（未来社区适配器）回落中性展示 */

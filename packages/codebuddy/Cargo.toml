@@ -1,0 +1,13 @@
+[package]
+name = "agenthub-plugin-codebuddy"
+version = "0.1.0"
+description = "AgentHub 插件：CodeBuddy Code CLI 适配器与专属功能"
+edition = "2021"
+
+[lib]
+name = "agenthub_plugin_codebuddy"
+path = "src/lib.rs"
+
+[dependencies]
+agenthub-core = { path = "../core" }
+serde_json = { workspace = true }
