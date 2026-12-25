@@ -75,14 +75,16 @@ type ZcConfirmState = { kind: 'switch' | 'delete'; slotId: string; label: string
 /** 积分编辑：目标槽位 + 当前余额（null = 从未设置） */
 type BalanceEditState = { uid: string; label: string; balance: number | null } | null;
 
-const pctColor = (pct: number) =>
-  pct > 80 ? 'var(--color-danger)' : pct > 50 ? 'var(--color-warn, #d9a441)' : 'var(--color-primary)';
+/** 剩余额度越少越告警（与 ZCode 官方「剩余额度」口径一致） */
+const remainColor = (remainPct: number) =>
+  remainPct < 20 ? 'var(--color-danger)' : remainPct < 50 ? 'var(--color-warn, #d9a441)' : 'var(--color-primary)';
 
 const fmtInt = (n: number) => Math.round(n).toLocaleString();
 
-/** 额度条（ZCode 五小时/周窗口共用） */
+/** 额度条（ZCode 五小时/周窗口共用，渲染剩余额度） */
 function QuotaBar({ label, w }: { label: string; w: ZcodeQuota['h5'] }) {
-  const pct = Math.min(100, Math.max(0, w.used_pct));
+  const remainPct = Math.min(100, Math.max(0, 100 - w.used_pct));
+  const color = remainColor(remainPct);
   return (
     <div style={{ marginBottom: 8 }}>
       <div className="flex items-center" style={{ gap: 8 }}>
@@ -92,18 +94,21 @@ function QuotaBar({ label, w }: { label: string; w: ZcodeQuota['h5'] }) {
             fontSize: 12,
             fontWeight: 800,
             fontFamily: 'Consolas, monospace',
-            color: pctColor(pct),
+            color,
           }}
         >
-          {pct}%
+          {remainPct}%
         </span>
         <span style={{ flex: 1 }}>
           <span className="bar">
-            <i style={{ width: `${pct}%`, background: pctColor(pct) }} />
+            <i style={{ width: `${remainPct}%`, background: color }} />
           </span>
         </span>
-        <span style={{ fontSize: 10.5, color: 'var(--color-text-3)', flex: 'none' }}>
-          {w.used.toLocaleString()} / {w.total.toLocaleString()} 分
+        <span
+          title={`已用 ${w.used.toLocaleString()} / ${w.total.toLocaleString()} 分`}
+          style={{ fontSize: 10.5, color: 'var(--color-text-3)', flex: 'none' }}
+        >
+          剩余 {w.remaining.toLocaleString()} / {w.total.toLocaleString()} 分
           {w.reset_at && <> · 重置 {w.reset_at}</>}
         </span>
       </div>
@@ -1239,8 +1244,8 @@ export function AccountsPage() {
                   额度账号 {zcQuotaData.account || 'builtin:bigmodel-coding-plan'}
                   {zcQuotaData.plan_level && ` · 套餐 ${zcQuotaData.plan_level}`} · 官方接口实时数据
                 </div>
-                <QuotaBar label="五小时额度" w={zcQuotaData.h5} />
-                <QuotaBar label="周额度" w={zcQuotaData.week} />
+                <QuotaBar label="五小时剩余额度" w={zcQuotaData.h5} />
+                <QuotaBar label="周剩余额度" w={zcQuotaData.week} />
               </>
             ) : zcQuotaLoading ? (
               <div style={{ fontSize: 11, color: 'var(--color-text-3)', margin: '6px 0' }}>
@@ -1470,8 +1475,8 @@ export function AccountsPage() {
           </div>
           {zcQuotaData ? (
             <>
-              <QuotaBar label="五小时额度" w={zcQuotaData.h5} />
-              <QuotaBar label="周额度" w={zcQuotaData.week} />
+              <QuotaBar label="五小时剩余额度" w={zcQuotaData.h5} />
+              <QuotaBar label="周剩余额度" w={zcQuotaData.week} />
             </>
           ) : zcQuotaLoading ? (
             <div style={{ fontSize: 11, color: 'var(--color-text-3)' }}>正在查询官方额度…</div>
