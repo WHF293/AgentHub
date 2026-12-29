@@ -155,7 +155,8 @@ SKILL.md 里可用 `$ARGUMENTS`（全部参数）、`$N`（按位置）、frontm
    桥接块对这三家是记忆盲区的唯一补位。
 4. 注入预算敏感（Codex 32KiB 累计 / Antigravity 20k token always-on）→ 桥接块务必精简。
 5. 项目记忆正文不自动注入、靠索引路由 → `MEMORY.md` 必须是「何时读 + 关键词 → 文件」的路由索引，
-   不是内容概述；索引预算参考 Claude Code 自动记忆的 200 行 / 25KB，超出按领域分节或分片。
+   不是内容概述；memory-bridge 索引区只保留最近更新的 20 条，溢出按原样滚入归档索引
+   `memory/_index/archive.md`（参考 Claude Code 自动记忆的 200 行 / 25KB 上限）。
    不引入向量库 / 嵌入模型；规模上来后再用 SQLite FTS5（rusqlite bundled 构建已启用）补全文检索。
 6. 只装 skill 不接入项目等于没装：skill 按需加载，不改默认行为；Claude Code 的 Auto Memory 默认开启，必须由
    init 关闭（`autoMemoryEnabled: false`，项目级）或改道（`autoMemoryDirectory`），并先搬存量。

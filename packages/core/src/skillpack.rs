@@ -108,7 +108,7 @@ const BUILTIN_FILES: &[(&str, &[(&str, &str)])] = &[
 /// 内置 skill 版本表：skill 内容变更时 +1。启动时与 app_settings `skillpack.<name>.version`
 /// 比对，已装版本更低（含老安装无版本记录，视为 0）则**备份后覆盖升级**——
 /// 这是 skill 更新到达已装机器的唯一通道（v0.9 起取代「缺才写、永不覆盖」）。
-const BUILTIN_VERSIONS: &[(&str, u32)] = &[("memory-bridge", 4)];
+const BUILTIN_VERSIONS: &[(&str, u32)] = &[("memory-bridge", 5)];
 
 fn builtin_version(name: &str) -> u32 {
     BUILTIN_VERSIONS
