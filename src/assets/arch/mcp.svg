@@ -2,7 +2,7 @@
   <style>text{font-family:'Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',sans-serif;}</style>
   <defs>
     <marker id="m-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
-    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#16a34a"/></marker>
+    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4B6E75"/></marker>
     <marker id="m-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#ea580c"/></marker>
     <marker id="m-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#9333ea"/></marker>
     <marker id="m-gray" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6b7280"/></marker>
@@ -18,14 +18,14 @@
   <text x="791.0" y="98" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">DB × 双端实测逐条比对</text>
   <text x="791.0" y="114" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">ok / disabled / missing / drifted</text>
   <text x="791.0" y="130" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">wb_only / zcode_only 未收编</text>
-  <path d="M 350 201 A 130.0 11 0 0 1 610 201 L 610 309 A 130.0 11 0 0 1 350 309 Z" fill="#ddf3e9" stroke="none"/>
-  <ellipse cx="480.0" cy="201" rx="130.0" ry="11" fill="#ddf3e9" stroke="#3eb489" stroke-width="1.5"/>
-  <path d="M 350 201 L 350 309 A 130.0 11 0 0 0 610 309 L 610 201" fill="none" stroke="#3eb489" stroke-width="1.5"/>
+  <path d="M 350 201 A 130.0 11 0 0 1 610 201 L 610 309 A 130.0 11 0 0 1 350 309 Z" fill="#E2E8F0" stroke="none"/>
+  <ellipse cx="480.0" cy="201" rx="130.0" ry="11" fill="#E2E8F0" stroke="#394B61" stroke-width="1.5"/>
+  <path d="M 350 201 L 350 309 A 130.0 11 0 0 0 610 309 L 610 201" fill="none" stroke="#394B61" stroke-width="1.5"/>
   <text x="480.0" y="227.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">SQLite · mcp_servers</text>
   <text x="480.0" y="245" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">name / type / command / args / url</text>
   <text x="480.0" y="261" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">env / headers（远程鉴权）</text>
   <text x="480.0" y="277" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">enabled_wb × enabled_zcode</text>
-  <rect x="54" y="250" width="230" height="96" rx="8" ry="8" fill="#f0fdf4" stroke="#2e9e74" stroke-width="1.5"/>
+  <rect x="54" y="250" width="230" height="96" rx="8" ry="8" fill="#F5F6F8" stroke="#394B61" stroke-width="1.5"/>
   <text x="169.0" y="275.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">~/.workbuddy/mcp.json</text>
   <text x="169.0" y="292" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">{ mcpServers: {…} }</text>
   <text x="169.0" y="308" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">状态字段：disabled</text>
@@ -44,10 +44,10 @@
   <line x1="480" y1="120" x2="480" y2="190" stroke="#ea580c" stroke-width="1.8" marker-end="url(#m-orange)"/>
   <rect x="440.5" y="146.5" width="79" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="480" y="158.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">增删改/启停</text>
-  <path d="M 169 250 V 160 H 350 V 226" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)" stroke-dasharray="5,3"/>
+  <path d="M 169 250 V 160 H 350 V 226" fill="none" stroke="#4B6E75" stroke-width="1.8" marker-end="url(#m-green)" stroke-dasharray="5,3"/>
   <rect x="124.0" y="151.5" width="252" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="250" y="163.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">收编 adopt（冲突以 WB 字段为准）</text>
-  <path d="M 791 250 V 160 H 610 V 226" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)" stroke-dasharray="5,3"/>
+  <path d="M 791 250 V 160 H 610 V 226" fill="none" stroke="#4B6E75" stroke-width="1.8" marker-end="url(#m-green)" stroke-dasharray="5,3"/>
   <rect x="689.0" y="151.5" width="102" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="740" y="163.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">收编 adopt</text>
   <line x1="480" y1="320" x2="480" y2="440" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
@@ -68,7 +68,7 @@
   <rect x="16" y="586" width="928" height="26" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
   <line x1="36" y1="599" x2="62" y2="599" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
   <text x="68" y="603" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">同步写入</text>
-  <line x1="140" y1="599" x2="166" y2="599" stroke="#16a34a" stroke-width="2" marker-end="url(#m-green)"/>
+  <line x1="140" y1="599" x2="166" y2="599" stroke="#4B6E75" stroke-width="2" marker-end="url(#m-green)"/>
   <text x="172" y="603" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">收编（虚线）</text>
   <line x1="267" y1="599" x2="293" y2="599" stroke="#ea580c" stroke-width="2" marker-end="url(#m-orange)"/>
   <text x="299" y="603" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">UI 控制</text>

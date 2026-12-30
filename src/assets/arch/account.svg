@@ -2,7 +2,7 @@
   <style>text{font-family:'Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',sans-serif;}</style>
   <defs>
     <marker id="m-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
-    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#16a34a"/></marker>
+    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4B6E75"/></marker>
     <marker id="m-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#ea580c"/></marker>
     <marker id="m-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#9333ea"/></marker>
     <marker id="m-gray" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6b7280"/></marker>
@@ -36,7 +36,7 @@
   <text x="809.0" y="193.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">⑤ 启动 WB</text>
   <text x="809.0" y="210" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">WorkBuddy.exe</text>
   <text x="809.0" y="226" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">spawn 拉起</text>
-  <rect x="54" y="330" width="300" height="118" rx="8" ry="8" fill="#ddf3e9" stroke="#3eb489" stroke-width="1.5"/>
+  <rect x="54" y="330" width="300" height="118" rx="8" ry="8" fill="#E2E8F0" stroke="#394B61" stroke-width="1.5"/>
   <text x="204.0" y="355.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">槽位库 ~/.agenthub/slots/&lt;slot-id&gt;/</text>
   <text x="204.0" y="372" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">workbuddy-desktop.info 快照</text>
   <text x="204.0" y="388" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">SQLite wb_slots：id/label/uid/uin</text>
@@ -61,7 +61,7 @@
   <line x1="374" y1="220" x2="394" y2="220" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
   <line x1="544" y1="220" x2="564" y2="220" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
   <line x1="714" y1="220" x2="734" y2="220" stroke="#2563eb" stroke-width="1.8" marker-end="url(#m-blue)"/>
-  <path d="M 250 330 V 300 H 469 V 272" fill="none" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <path d="M 250 330 V 300 H 469 V 272" fill="none" stroke="#4B6E75" stroke-width="1.8" marker-end="url(#m-green)"/>
   <rect x="305.5" y="291.5" width="79" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="345" y="303.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">读取槽位快照</text>
   <line x1="639" y1="272" x2="700" y2="330" stroke="#dc2626" stroke-width="1.6" marker-end="url(#m-red)" stroke-dasharray="5,3"/>
@@ -74,7 +74,7 @@
   <rect x="16" y="606" width="928" height="26" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
   <line x1="36" y1="619" x2="62" y2="619" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
   <text x="68" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">切换主流程</text>
-  <line x1="151" y1="619" x2="177" y2="619" stroke="#16a34a" stroke-width="2" marker-end="url(#m-green)"/>
+  <line x1="151" y1="619" x2="177" y2="619" stroke="#4B6E75" stroke-width="2" marker-end="url(#m-green)"/>
   <text x="183" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">槽位读取</text>
   <line x1="255" y1="619" x2="281" y2="619" stroke="#ea580c" stroke-width="2" marker-end="url(#m-orange)"/>
   <text x="287" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">UI 控制</text>

@@ -1,7 +1,7 @@
 /**
  * AgentHub Logo 两版 SVG（资源定版见 UI 稿 A 节）：
  * - LogoMark：透明底 stroke Mark（标题栏 / 侧栏 / 空态），currentColor 随主题
- * - LogoBadge：淡绿渐变圆角方形（App 图标同源，用于强调位）
+ * - LogoBadge：素白微岚灰蓝渐变圆角方形（用于强调位）
  */
 
 export function LogoMark({ size = 16 }: { size?: number }) {
@@ -24,8 +24,8 @@ export function LogoBadge({ size = 20 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 512 512" style={{ flex: 'none' }} aria-hidden="true">
       <defs>
         <linearGradient id="agenthub-logo-lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7ED8B4" />
-          <stop offset="1" stopColor="#2E9E74" />
+          <stop offset="0" stopColor="#9EB0C5" />
+          <stop offset="1" stopColor="#394B61" />
         </linearGradient>
       </defs>
       <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#agenthub-logo-lg)" />
@@ -34,9 +34,9 @@ export function LogoBadge({ size = 20 }: { size?: number }) {
       <path d="M196 296 L150 356" stroke="#FFFFFF" strokeWidth="22" strokeLinecap="round" />
       <path d="M316 296 L362 356" stroke="#FFFFFF" strokeWidth="22" strokeLinecap="round" />
       <circle cx="140" cy="382" r="34" fill="#FFFFFF" />
-      <circle cx="140" cy="382" r="12" fill="#2E9E74" />
+      <circle cx="140" cy="382" r="12" fill="#394B61" />
       <circle cx="372" cy="382" r="34" fill="#FFFFFF" />
-      <circle cx="372" cy="382" r="12" fill="#2E9E74" />
+      <circle cx="372" cy="382" r="12" fill="#394B61" />
     </svg>
   );
 }

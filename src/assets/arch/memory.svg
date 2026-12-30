@@ -2,7 +2,7 @@
   <style>text{font-family:'Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',sans-serif;}</style>
   <defs>
     <marker id="m-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
-    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#16a34a"/></marker>
+    <marker id="m-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4B6E75"/></marker>
     <marker id="m-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#ea580c"/></marker>
     <marker id="m-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#9333ea"/></marker>
     <marker id="m-gray" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6b7280"/></marker>
@@ -19,14 +19,14 @@
   <text x="169.0" y="127" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">双端用户级文件符号链接 → 真身</text>
   <text x="169.0" y="143" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">ZCode 端默认只读（需显式解锁）</text>
 
-  <rect x="324" y="72" width="312" height="100" rx="8" ry="8" fill="#ddf3e9" stroke="#3eb489" stroke-width="1.5"/>
+  <rect x="324" y="72" width="312" height="100" rx="8" ry="8" fill="#E2E8F0" stroke="#394B61" stroke-width="1.5"/>
   <text x="480.0" y="93.0" font-size="13.5" fill="#111827" font-weight="600" text-anchor="middle">~/.agenthub/MEMORY.md（共享真身）</text>
   <text x="480.0" y="110" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">各启用 Agent 共写唯一入口</text>
   <text x="480.0" y="126" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">内嵌 agent-links 标记块（幂等 upsert）：</text>
   <text x="480.0" y="142" font-size="10.5" fill="#9333ea" font-weight="400" text-anchor="middle">索引各 &lt;agent&gt;-global-memory.md，Agent 按需读取，不互注入上下文</text>
   <text x="480.0" y="158" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">编辑 → 链接解析到真身 → 备份 → 原子写</text>
 
-  <rect x="676" y="72" width="230" height="100" rx="8" ry="8" fill="#f0fdf4" stroke="#2e9e74" stroke-width="1.5"/>
+  <rect x="676" y="72" width="230" height="100" rx="8" ry="8" fill="#F5F6F8" stroke="#394B61" stroke-width="1.5"/>
   <text x="791.0" y="95.0" font-size="13" fill="#111827" font-weight="600" text-anchor="middle">&lt;agent&gt;-global-memory.md</text>
   <text x="791.0" y="111" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">Agent 特定记忆真身（~/.agenthub/）</text>
   <text x="791.0" y="127" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">每启用插件一个 · 幂等创建</text>
@@ -79,7 +79,7 @@
   <text x="791.0" y="521" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">删除前备份 backups/memory/</text>
   <text x="791.0" y="543" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">路径守卫：限已导入项目 memory/ 内</text>
 
-  <line x1="284" y1="122" x2="324" y2="122" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <line x1="284" y1="122" x2="324" y2="122" stroke="#4B6E75" stroke-width="1.8" marker-end="url(#m-green)"/>
   <rect x="276.0" y="99.5" width="56" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="304" y="111.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">symlink</text>
   <line x1="636" y1="122" x2="676" y2="122" stroke="#9333ea" stroke-width="1.8" marker-end="url(#m-purple)" stroke-dasharray="4,3"/>
@@ -95,7 +95,7 @@
   <line x1="636" y1="340" x2="676" y2="340" stroke="#6b7280" stroke-width="1.8" marker-end="url(#m-gray)" stroke-dasharray="4,3"/>
   <rect x="621.0" y="317.5" width="70" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="656" y="329.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">指纹登记</text>
-  <line x1="676" y1="386" x2="636" y2="386" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m-green)"/>
+  <line x1="676" y1="386" x2="636" y2="386" stroke="#4B6E75" stroke-width="1.8" marker-end="url(#m-green)"/>
   <rect x="606.5" y="391.5" width="88" height="17" fill="#ffffff" opacity="0.95" rx="3"/>
   <text x="650" y="403.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">恢复标记块</text>
 
@@ -104,7 +104,7 @@
   <text x="480" y="429.5" font-size="11" fill="#6b7280" font-weight="400" text-anchor="middle">蒸馏</text>
 
   <rect x="16" y="606" width="928" height="26" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
-  <line x1="36" y1="619" x2="62" y2="619" stroke="#16a34a" stroke-width="2" marker-end="url(#m-green)"/>
+  <line x1="36" y1="619" x2="62" y2="619" stroke="#4B6E75" stroke-width="2" marker-end="url(#m-green)"/>
   <text x="68" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">建链/写入</text>
   <line x1="151" y1="619" x2="177" y2="619" stroke="#ea580c" stroke-width="2" marker-end="url(#m-orange)"/>
   <text x="183" y="623" font-size="11" fill="#6b7280" font-weight="400" text-anchor="start">UI 控制</text>

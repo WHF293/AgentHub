@@ -189,8 +189,9 @@ export function HelpPage() {
                 style={{
                   flex: 'none', width: 44, height: 44, borderRadius: '50%', fontSize: 19, fontWeight: 900,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: 'linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 55%, #0a7a4d))',
-                  color: '#fff', boxShadow: '0 2px 10px color-mix(in srgb, var(--color-primary) 35%, transparent)',
+                  background: 'var(--ribbon)',
+                  color: 'var(--color-text-1)',
+                  boxShadow: '0 2px 10px color-mix(in srgb, var(--color-primary) 25%, transparent)',
                 }}
               >
                 {s.n}

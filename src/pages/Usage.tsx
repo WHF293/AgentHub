@@ -67,9 +67,14 @@ const matchScope = (agent: string, account: string, s: Scope): boolean =>
   (s.account.length === 0 || s.account.includes(accountKey(agent, account)));
 
 const AGENT_LABEL: Record<string, string> = { zcode: 'ZCode', workbuddy: 'WorkBuddy', claude: 'Claude Code' };
-/** 双 Agent 身份色：读 Plugin 岛可配置色（自定义优先，回落注册表默认）；汇总 = 主绿 */
+/** 读取当前主题 CSS 变量（跟随明暗切换，避免 ECharts 残留旧色） */
+const cssVar = (name: string, fallback: string) =>
+  (typeof document !== 'undefined'
+    ? getComputedStyle(document.body).getPropertyValue(name).trim()
+    : '') || fallback;
+/** 汇总序列 = 当前主题主色（素白微岚灰蓝）；其余走 agent 身份色 */
 const agentColor = (agent: string) =>
-  agent === 'all' ? '#3EB489' : agentColorOf(agent);
+  agent === 'all' ? cssVar('--color-primary', '#394B61') : agentColorOf(agent);
 /** 模型细分图（柱/饼）显示下限：低于该消耗量的分类直接不显示 */
 const MODEL_MIN_TOKENS = 100_000;
 /** 同 Agent 多模型时的深浅变体：基调 = 可配置身份色，其余按明度生成深浅交错 */
@@ -96,16 +101,12 @@ const fmtTok = (n: number): string => {
   return String(n);
 };
 
-const themeColors = () => {
-  const cs = getComputedStyle(document.body);
-  const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
-  return {
-    text2: v('--color-text-2', '#55685E'),
-    text3: v('--color-text-3', '#8CA096'),
-    border: v('--color-border', '#DFEDE3'),
-    primary: v('--color-primary', '#3EB489'),
-  };
-};
+const themeColors = () => ({
+  text2: cssVar('--color-text-2', '#505866'),
+  text3: cssVar('--color-text-3', '#586170'),
+  border: cssVar('--color-border', 'rgba(29, 34, 43, 0.085)'),
+  primary: cssVar('--color-primary', '#394B61'),
+});
 
 /** 模型取色：按 Agent 身份色系，同 Agent 内按出现次序取深浅变体 */
 const modelColorFn = () => {
